@@ -2274,7 +2274,7 @@ function buildSwapPrintHtml(records) {
             ${[0,1,2,3,4,5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
         </div>`;
-        html += `<div class="leave-print-sheet lp-class-page"><div class="lp-class-pair">${copy()}${copy()}</div></div>`;
+        html += `<div class="leave-print-sheet lp-class-page">${copy()}</div><div class="leave-print-sheet lp-class-page">${copy()}</div>`;
     });
     return html;
 }
