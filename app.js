@@ -1892,7 +1892,7 @@ async function queryAssignedRecords() {
     const teacher = document.getElementById('reassignTeacher').value.trim();
     const body = document.getElementById('reassignBody');
     document.getElementById('reassignSuggest').innerHTML = '';
-    if (!dateVal && !teacher) { alert('請至少選日期或填請假教師。'); return; }
+    if (!dateVal && !teacher) { alert('請至少選日期或填代課教師。'); return; }
     const d = dateVal ? new Date(dateVal + 'T00:00:00') : null;
     body.innerHTML = '<p class="leave-none">查詢中…</p>';
     try {
