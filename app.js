@@ -2203,14 +2203,14 @@ function buildSubPrintHtml(records) {
         const cell = (dow, period) => {
             const r = list.find(x => '一二三四五'[dow] === x.weekday && String(x.period) === String(period));
             if (!r) return '';
-            return `<div class="lp-subj">${escText(r.subject)}</div><div><strong>${escText((CN[r.grade] || r.grade) + '年' + r.classNum + '班')}</strong></div>`;
+            return `<div class="lp-subj">${escText(r.subject)}</div><div><strong>${escText((CN[r.grade] || r.grade) + '年' + r.classNum + '班')}</strong></div>` + (r.fee ? `<div>（${escText(r.fee)}）</div>` : '');
         };
         const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period]}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
         const copy = () => `<div class="lp-sub-copy">
             <div class="lp-sub-head">敬請 自${first.getMonth() + 1}月${first.getDate()}日 至${last.getMonth() + 1}月${last.getDate()}日 ${escText(action)}　${escText(leave)} 老師下列課程：</div>
             <div class="lp-title">嘉義縣立民雄國中 ${escText(sub)} 老師　調代課時間表</div>
-            <div class="lp-teacher">假別：${escText(leaveType)}</div>
+            <div class="lp-teacher">假別：${escText(leaveType)}　代課費：${escText([...new Set(list.map(r=>r.fee).filter(Boolean))].join('／') || '—')}</div>
             <table class="lp-table"><thead>
             <tr><th colspan="2">日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
             <tr><th colspan="2" class="lp-corner">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
