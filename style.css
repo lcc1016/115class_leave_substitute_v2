@@ -1209,3 +1209,27 @@ label[for="leaveTeacherSelect"] {
 .lp-acting { text-align: right; font-size: 14pt; margin-top: 8px; }
 
 .leave-printed { color: #16a34a; font-weight: 700; white-space: nowrap; }
+
+.lp-sub-head { font-size: 14pt; margin-bottom: 6px; }
+.lp-note { font-size: 12pt; margin-top: 8px; }
+
+/* 代課單：一式兩份，A5 x2 = A4 橫式 */
+@page landscape { size: A4 landscape; margin: 8mm; }
+.lp-sub-page { page: landscape; }
+.lp-sub-pair { display: flex; gap: 6mm; }
+.lp-sub-copy { flex: 1 1 0; min-width: 0; border-right: 1px dashed #999; padding-right: 3mm; }
+.lp-sub-copy:last-child { border-right: none; padding-right: 0; }
+.lp-copy-label { text-align: right; font-size: 10pt; }
+.lp-sub-copy .lp-sub-head { font-size: 11pt; }
+.lp-sub-copy .lp-title { font-size: 15pt; margin-bottom: 4px; }
+.lp-sub-copy .lp-teacher { font-size: 11pt; margin-bottom: 4px; }
+.lp-sub-copy .lp-table th { font-size: 10pt; height: 18px; }
+.lp-sub-copy .lp-period { font-size: 10pt; }
+.lp-sub-copy .lp-time { font-size: 9pt; }
+.lp-sub-copy .lp-cell { height: 52px; font-size: 10pt; line-height: 1.35; }
+.lp-sub-copy .lp-subj { font-size: 11pt; }
+.lp-sub-copy .lp-note { font-size: 10pt; }
+
+.reassign-cols{display:grid;grid-template-columns:1fr 1fr 180px;gap:12px;margin-top:8px}
+.reassign-col-title{font-weight:700;margin-bottom:6px}
+@media(max-width:700px){.reassign-cols{grid-template-columns:1fr}}

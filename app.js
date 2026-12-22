@@ -1720,14 +1720,22 @@ async function finishLeaveArrangement() {
         alert('【預覽版】後端尚未連結。\n\n共 ' + leaveStaging.length + ' 筆：\n' + lines.join('\n'));
         return;
     }
-    if (!confirm('排代作業完成將依序：列印代課單 → 寫入調代課資料庫 → 寄 MAIL 通知。\n\n共 ' +
+    if (!confirm('排代作業完成將依序：列印排代單與代課單 → 寫入調代課資料庫 → 寄 MAIL 通知。\n\n共 ' +
         leaveStaging.length + ' 筆：\n' + lines.join('\n') + '\n\n確定執行？')) return;
     let code = localStorage.getItem('leaveWriteCode') || '';
     if (!code) {
         code = prompt('請輸入寫入代碼（輸入一次後會記住）：') || '';
         if (!code) return;
     }
-    printLeaveSheets(); // 先列印，T欄帶 1 寫入
+    { // 先列印排代單+代課單，T欄帶 1 寫入
+        const area = document.getElementById('leavePrintArea');
+        area.innerHTML = buildLeavePrintHtml(leaveStaging) + buildSubPrintHtml(leaveStaging);
+        leaveStaging.forEach(r => { r.printed = 1; });
+        saveLeaveStaging(); renderLeaveStaging();
+        document.body.classList.add('printing-leave');
+        window.print();
+        setTimeout(() => document.body.classList.remove('printing-leave'), 500);
+    }
     try {
         const resp = await fetch(CONFIG.LEAVE_API_URL, {
             method: 'POST',
@@ -1748,6 +1756,91 @@ async function finishLeaveArrangement() {
         alert('❌ 連線失敗：' + err.message + '\n\n暫存紀錄保留，請確認網路後再試。');
     }
 }
+
+/* ── 已排代查詢／退單重排 ── */
+let reassignRecords = [];
+async function leaveApiPost(payload) {
+    let code = localStorage.getItem('leaveWriteCode') || '';
+    if (!code) {
+        code = prompt('請輸入寫入代碼（輸入一次後會記住）：') || '';
+        if (!code) throw new Error('未輸入代碼');
+    }
+    const resp = await fetch(CONFIG.LEAVE_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ code, ...payload })
+    });
+    const result = await resp.json();
+    if (result.success) localStorage.setItem('leaveWriteCode', code);
+    else if (String(result.message || '').includes('代碼')) localStorage.removeItem('leaveWriteCode');
+    return result;
+}
+async function queryAssignedRecords() {
+    const dateVal = document.getElementById('reassignDate').value;
+    const teacher = document.getElementById('reassignTeacher').value.trim();
+    const body = document.getElementById('reassignBody');
+    document.getElementById('reassignSuggest').innerHTML = '';
+    if (!dateVal && !teacher) { alert('請至少選日期或填請假教師。'); return; }
+    const d = dateVal ? new Date(dateVal + 'T00:00:00') : null;
+    body.innerHTML = '<p class="leave-none">查詢中…</p>';
+    try {
+        const result = await leaveApiPost({ action: 'query',
+            month: d ? d.getMonth() + 1 : 0, day: d ? d.getDate() : 0, leaveTeacher: teacher });
+        if (!result.success) { body.innerHTML = `<p class="leave-none">❌ ${escText(result.message)}</p>`; return; }
+        reassignRecords = result.results;
+        if (!reassignRecords.length) { body.innerHTML = '<p class="leave-none">查無已排代紀錄。</p>'; return; }
+        body.innerHTML = `<table class="leave-stage-table"><thead><tr>
+            <th>日期</th><th>節次</th><th>班級</th><th>科目</th><th>請假教師</th><th>代/調</th><th>假別</th><th>代課教師</th><th>導師</th><th>列印</th><th>異動紀錄</th><th></th>
+            </tr></thead><tbody>` + reassignRecords.map((r, i) => `<tr>
+            <td>${r.month}/${r.day}(${escText(r.weekday)})</td><td>第${r.period}節</td>
+            <td>${r.grade}年${r.classNum}班</td><td>${escText(r.subject)}</td>
+            <td>${escText(r.leaveTeacher)}</td><td>${escText(r.action)}</td><td>${escText(r.leaveType)}</td>
+            <td><strong>${escText(r.subTeacher)}</strong></td><td>${escText(r.tutor)}</td>
+            <td>${r.printed ? '<span class="leave-printed">✓ 已列印</span>' : '<span class="leave-none">未列印</span>'}</td>
+            <td>${escText(r.changeLog || '')}</td>
+            <td><button class="btn btn-secondary btn-sm" onclick="startReassign(${i})">退單重排</button></td></tr>`).join('') +
+            '</tbody></table>';
+    } catch (err) { body.innerHTML = `<p class="leave-none">❌ ${escText(err.message)}</p>`; }
+}
+function startReassign(i) {
+    const r = reassignRecords[i];
+    const dayIdx = '一二三四五'.indexOf(r.weekday);
+    const avail = getAvailableTeachers(r.subject, dayIdx, Number(r.period), `${r.grade}${String(r.classNum).padStart(2, '0')}`);
+    const tag = (name, cls) => name === r.subTeacher ? '' :
+        `<button class="teacher-tag ${cls}" onclick="confirmReassign(${i},'${name}')">${name}</button>`;
+    const primary = avail.primaryTeachers.filter(n => n !== r.leaveTeacher && n !== r.subTeacher);
+    const others = sortOtherTeacherEntries(avail.otherTeachersMap)
+        .filter(([n]) => n !== r.leaveTeacher && n !== r.subTeacher);
+    document.getElementById('reassignSuggest').innerHTML = `
+        <div class="leave-day-title">${r.month}/${r.day}(${escText(r.weekday)}) 第${r.period}節 ${r.grade}年${r.classNum}班 ${escText(r.subject)}：原代課 ${escText(r.subTeacher)} 退單，請點選新代課教師</div>
+        <div class="reassign-cols">
+          <div><div class="reassign-col-title">同科教師</div><div class="leave-tags">${primary.map(n => tag(n, 'tag-primary')).join('') || '<span class="leave-none">無</span>'}</div></div>
+          <div><div class="reassign-col-title">其他教師</div><div class="leave-tags">${others.map(([n]) => tag(n, 'tag-other')).join('') || '<span class="leave-none">無</span>'}</div></div>
+          <div><div class="reassign-col-title">手動輸入</div>
+            <input type="text" id="reassignManual" class="form-control" placeholder="臨時教師姓名" list="leaveAllTeachersOptions">
+            <button class="btn btn-secondary btn-sm" onclick="confirmReassign(${i},document.getElementById('reassignManual').value.trim())">確定</button></div>
+        </div>`;
+}
+async function confirmReassign(i, newSub) {
+    const r = reassignRecords[i];
+    if (!newSub) { alert('請先點選或輸入新代課教師。'); return; }
+    if (!confirm(`退單重排確認：\n${r.month}/${r.day}(${r.weekday}) 第${r.period}節 ${r.grade}年${r.classNum}班 ${r.subject}\n原代課 ${r.subTeacher} → 新代課 ${newSub}\n\n將列印新排代單與代課單、更新資料庫、寄取消/異動通知。確定執行？`)) return;
+    const rec = { leaveTeacher: r.leaveTeacher, month: Number(r.month), day: Number(r.day), weekday: r.weekday,
+        grade: String(r.grade), classNum: String(r.classNum), period: Number(r.period), subject: r.subject,
+        action: r.action, leaveType: r.leaveType, fee: r.fee, subTeacher: newSub, tutor: r.tutor,
+        actingTutor: r.actingTutor || '', printed: 1 };
+    const area = document.getElementById('leavePrintArea');
+    area.innerHTML = buildLeavePrintHtml([rec]) + buildSubPrintHtml([rec]);
+    document.body.classList.add('printing-leave');
+    window.print();
+    setTimeout(() => document.body.classList.remove('printing-leave'), 500);
+    try {
+        const result = await leaveApiPost({ action: 'reassign', row: r.row, newSubTeacher: newSub, printed: 1, sendMail: true });
+        alert((result.success ? '✅ ' : '❌ ') + result.message);
+        if (result.success) queryAssignedRecords();
+    } catch (err) { alert('❌ 連線失敗：' + err.message); }
+}
+
 function renderLeaveStaging() {
     const title = document.getElementById('leaveStagingTitle');
     const body = document.getElementById('leaveStagingBody');
@@ -1824,7 +1917,7 @@ function buildLeavePrintHtml(records) {
         const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period].replace('/', '<br>/<br>')}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
         html += `<div class="leave-print-sheet">
-            <div class="lp-title">嘉義縣立民雄國民中學 ${schoolYear} 學年度${sem}代課單</div>
+            <div class="lp-title">嘉義縣立民雄國民中學 ${schoolYear} 學年度${sem}排代單</div>
             <div class="lp-teacher">教師：${escText(teacher)}　${escText(leaveType)}—(自 ${first.getMonth() + 1} 月 ${first.getDate()} 日至 ${last.getMonth() + 1} 月 ${last.getDate()} 日止)</div>
             <table class="lp-table"><thead>
             <tr><th colspan="2" class="lp-corner">時間<br>科目 班級 星期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
@@ -1838,6 +1931,70 @@ function buildLeavePrintHtml(records) {
     });
     return html;
 }
+
+/* 代課單（代課老師版，依 115.1.docx：一位代課老師一張） */
+function buildSubPrintHtml(records) {
+    const CN = { '7': '七', '8': '八', '9': '九' };
+    const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
+        4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
+    const names = { 0: '早自習', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
+        5: '第五節', 6: '第六節', 7: '第七節', 8: '第八節' };
+    const year = new Date().getFullYear();
+    const recDate = r => new Date(year, r.month - 1, r.day);
+    const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+    const groups = new Map();
+    records.forEach(r => {
+        const key = r.subTeacher + '|' + r.leaveTeacher + '|' + mondayOf(recDate(r)).toDateString();
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(r);
+    });
+    let html = '';
+    groups.forEach(list => {
+        const sub = list[0].subTeacher, leave = list[0].leaveTeacher;
+        const leaveType = (list.find(r => r.leaveType) || {}).leaveType || '';
+        const action = (list.find(r => r.action) || {}).action || '代課';
+        const dates = list.map(recDate).sort((a, b) => a - b);
+        const first = dates[0], last = dates[dates.length - 1];
+        const monday = mondayOf(first);
+        const dateHead = [0,1,2,3,4].map(i => {
+            const d = new Date(monday); d.setDate(d.getDate() + i);
+            return list.some(r => recDate(r).toDateString() === d.toDateString())
+                ? `${d.getMonth() + 1}/${d.getDate()}` : '';
+        });
+        const cell = (dow, period) => {
+            const r = list.find(x => '一二三四五'[dow] === x.weekday && String(x.period) === String(period));
+            if (!r) return '';
+            return `<div class="lp-subj">${escText(r.subject)}</div><div><strong>${escText((CN[r.grade] || r.grade) + '年' + r.classNum + '班')}</strong></div>`;
+        };
+        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period].replace('/', '<br>/<br>')}</td>` +
+            [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
+        const copy = label => `<div class="lp-sub-copy">
+            <div class="lp-copy-label">${label}</div>
+            <div class="lp-sub-head">敬請 自${first.getMonth() + 1}月${first.getDate()}日 至${last.getMonth() + 1}月${last.getDate()}日 ${escText(action)}　${escText(leave)} 老師下列課程：</div>
+            <div class="lp-title">嘉義縣立民雄國中 ${escText(sub)} 老師　調代課時間表</div>
+            <div class="lp-teacher">假別：${escText(leaveType)}</div>
+            <table class="lp-table"><thead>
+            <tr><th colspan="2">日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
+            <tr><th colspan="2" class="lp-corner">節次 星期/時間</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
+            ${[0,1,2,3,4,5,6,7,8].map(rowHtml).join('')}
+            </tbody></table>
+            <div class="lp-note">代課備註：若有不便之處，請回報教學組，謝謝。</div>
+        </div>`;
+        html += `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copy('第一聯：教學組留底')}${copy('第二聯：導師聯')}</div></div>`;
+    });
+    return html;
+}
+function printSubSheets() {
+    if (!leaveStaging.length) { alert('暫存區目前沒有紀錄，請先點選代課教師。'); return; }
+    const area = document.getElementById('leavePrintArea');
+    area.innerHTML = buildSubPrintHtml(leaveStaging);
+    leaveStaging.forEach(r => { r.printed = 1; });
+    saveLeaveStaging(); renderLeaveStaging();
+    document.body.classList.add('printing-leave');
+    window.print();
+    setTimeout(() => document.body.classList.remove('printing-leave'), 500);
+}
+
 function printLeaveSheets() {
     if (!leaveStaging.length) { alert('暫存區目前沒有紀錄，請先點選代課教師。'); return; }
     const area = document.getElementById('leavePrintArea');

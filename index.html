@@ -214,11 +214,24 @@
                         <span id="leaveStagingTitle">暫存排代紀錄（0 筆）</span>
                         <span class="leave-staging-btns">
                             <button class="btn btn-secondary" onclick="addNewLeaveRecord()">＋ 新增請假記錄</button>
-                            <button class="btn btn-secondary" onclick="printLeaveSheets()">列印代課單</button>
+                            <button class="btn btn-secondary" onclick="printLeaveSheets()">列印排代單</button>
+                            <button class="btn btn-secondary" onclick="printSubSheets()">列印代課單</button>
                             <button class="btn btn-primary" onclick="finishLeaveArrangement()">排代作業完成</button>
                         </span>
                     </div>
                     <div id="leaveStagingBody" class="table-responsive"></div>
+                </div>
+                <div class="leave-staging leave-reassign">
+                    <div class="leave-staging-head">
+                        <span>已排代查詢／退單重排</span>
+                        <span class="leave-staging-btns">
+                            <input type="date" id="reassignDate" class="form-control" style="width:auto">
+                            <input type="text" id="reassignTeacher" class="form-control" style="width:130px" placeholder="請假教師" list="leaveAllTeachersOptions">
+                            <button class="btn btn-secondary" onclick="queryAssignedRecords()">查詢已排代</button>
+                        </span>
+                    </div>
+                    <div id="reassignBody" class="table-responsive"></div>
+                    <div id="reassignSuggest"></div>
                 </div>
                 <div id="leaveError" class="error-msg"></div>
                 <div id="leaveDayTitle" class="leave-day-title"></div>
