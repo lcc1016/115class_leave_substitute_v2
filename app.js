@@ -2153,14 +2153,14 @@ function buildLeavePrintHtml(records) {
             const cls = `${CN[r.grade] || r.grade}年${r.classNum}班`;
             return `<div class="lp-subj">${escText(r.subject)}</div><div>${escText(cls)}</div><div>${escText(r.subTeacher)}</div>`;
         };
-        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period].replace('/', '<br>/<br>')}</td>` +
+        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period]}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
         html += `<div class="leave-print-sheet">
             <div class="lp-title">嘉義縣立民雄國民中學 ${schoolYear} 學年度${sem}排代單</div>
             <div class="lp-teacher">教師：${escText(teacher)}　${escText(leaveType)}—(自 ${first.getMonth() + 1} 月 ${first.getDate()} 日至 ${last.getMonth() + 1} 月 ${last.getDate()} 日止)</div>
             <table class="lp-table"><thead>
             <tr><th colspan="2" class="lp-corner">時間<br>科目 班級 星期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
-            <tr><th colspan="2"></th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
+            <tr><th colspan="2">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
             ${[0,1,2,3,4].map(rowHtml).join('')}
             <tr><td colspan="7" class="lp-lunch">午　休</td></tr>
             ${[5,6,7,8].map(rowHtml).join('')}
@@ -2205,7 +2205,7 @@ function buildSubPrintHtml(records) {
             if (!r) return '';
             return `<div class="lp-subj">${escText(r.subject)}</div><div><strong>${escText((CN[r.grade] || r.grade) + '年' + r.classNum + '班')}</strong></div>`;
         };
-        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period].replace('/', '<br>/<br>')}</td>` +
+        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period]}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
         const copy = () => `<div class="lp-sub-copy">
             <div class="lp-sub-head">敬請 自${first.getMonth() + 1}月${first.getDate()}日 至${last.getMonth() + 1}月${last.getDate()}日 ${escText(action)}　${escText(leave)} 老師下列課程：</div>
@@ -2213,7 +2213,7 @@ function buildSubPrintHtml(records) {
             <div class="lp-teacher">假別：${escText(leaveType)}</div>
             <table class="lp-table"><thead>
             <tr><th colspan="2">日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
-            <tr><th colspan="2" class="lp-corner">節次 星期/時間</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
+            <tr><th colspan="2" class="lp-corner">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
             ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="7" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
             <div class="lp-note">代課備註：若有不便之處，請回報教學組，謝謝。</div>
@@ -2262,7 +2262,7 @@ function buildSwapPrintHtml(records) {
             }
             return '';
         };
-        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period].replace('/', '<br>/<br>')}</td>` +
+        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period]}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
         const copy = () => `<div class="lp-class-copy">
             <div class="lp-class-name">${escText((CN[grade] || grade) + '年 ' + classNum + ' 班')}</div>
@@ -2270,7 +2270,7 @@ function buildSwapPrintHtml(records) {
             <div class="lp-title">嘉義縣立民雄國中　調課時間表</div>
             <table class="lp-table"><thead>
             <tr><th colspan="2">日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
-            <tr><th colspan="2" class="lp-corner">節次 星期/時間</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
+            <tr><th colspan="2" class="lp-corner">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
             ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="7" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
         </div>`;
@@ -2316,14 +2316,14 @@ function buildSwapTeacherPrintHtml(records) {
             if (!e) return '';
             return `<div class="lp-subj">${escText(e.subject)}</div><div><strong>${escText((CN[e.grade] || e.grade) + '年' + e.classNum + '班')}</strong></div>`;
         };
-        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period].replace('/', '<br>/<br>')}</td>` +
+        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period]}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
         const copy = () => `<div class="lp-sub-copy">
             <div class="lp-sub-head">敬請 自${first.getMonth() + 1}月${first.getDate()}日 至${last.getMonth() + 1}月${last.getDate()}日 調課下列課程：</div>
             <div class="lp-title">嘉義縣立民雄國中 ${escText(teacher)} 老師　調課時間表</div>
             <table class="lp-table"><thead>
             <tr><th colspan="2">日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
-            <tr><th colspan="2" class="lp-corner">節次 星期/時間</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
+            <tr><th colspan="2" class="lp-corner">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
             ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="7" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
             <div class="lp-note">調課備註：若有不便之處，請回報教學組，謝謝。</div>
