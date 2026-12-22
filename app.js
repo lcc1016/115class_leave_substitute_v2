@@ -1975,7 +1975,7 @@ async function finishLeaveArrangement() {
     if (!code) { alert('請先登入請假排代模組。'); openLeaveAuth(); return; }
     { // 先列印排代單+代課單，T欄帶 1 寫入
         const area = document.getElementById('leavePrintArea');
-        area.innerHTML = buildLeavePrintHtml(leaveStaging) + buildSubPrintHtml(leaveStaging);
+        area.innerHTML = buildLeavePrintHtml(leaveStaging) + buildSubPrintHtml(leaveStaging) + buildSwapPrintHtml(leaveStaging);
         leaveStaging.forEach(r => { r.printed = 1; });
         saveLeaveStaging(); renderLeaveStaging();
         document.body.classList.add('printing-leave');
@@ -2221,6 +2221,71 @@ function buildSubPrintHtml(records) {
         html += `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copy()}${copy()}</div></div>`;
     });
     return html;
+}
+function buildSwapPrintHtml(records) {
+    const CN = { '7': '七', '8': '八', '9': '九' };
+    const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
+        4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
+    const names = { 0: '早自習', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
+        5: '第五節', 6: '第六節', 7: '第七節', 8: '第八節' };
+    const year = new Date().getFullYear();
+    const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+    const groups = new Map();
+    records.filter(r => r.action === '調課').forEach(r => {
+        const key = r.grade + '|' + r.classNum + '|' + mondayOf(new Date(year, r.month - 1, r.day)).toDateString();
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(r);
+    });
+    let html = '';
+    groups.forEach(list => {
+        const grade = list[0].grade, classNum = list[0].classNum;
+        const allDates = [];
+        list.forEach(r => {
+            allDates.push(new Date(year, r.month - 1, r.day));
+            if (r.subMonth) allDates.push(new Date(year, r.subMonth - 1, r.subDay));
+        });
+        allDates.sort((a, b) => a - b);
+        const first = allDates[0], last = allDates[allDates.length - 1];
+        const monday = mondayOf(first);
+        const dateHead = [0,1,2,3,4].map(i => {
+            const d = new Date(monday); d.setDate(d.getDate() + i);
+            return allDates.some(x => x.toDateString() === d.toDateString())
+                ? `${d.getMonth() + 1}/${d.getDate()}` : '';
+        });
+        const cell = (dow, period) => {
+            const wd = '一二三四五'[dow];
+            for (const r of list) {
+                if (r.weekday === wd && String(r.period) === String(period))
+                    return `<div class="lp-subj">${escText(r.subSubject || r.subject)}</div><div><strong>${escText(r.subTeacher)}</strong></div>`;
+                if (r.subWeekday === wd && String(r.subPeriod) === String(period))
+                    return `<div class="lp-subj">${escText(r.subject)}</div><div><strong>${escText(r.leaveTeacher)}</strong></div>`;
+            }
+            return '';
+        };
+        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period].replace('/', '<br>/<br>')}</td>` +
+            [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
+        const copy = () => `<div class="lp-sub-copy">
+            <div class="lp-sub-head">敬請 自${first.getMonth() + 1}月${first.getDate()}日 至${last.getMonth() + 1}月${last.getDate()}日 調課下列課程：</div>
+            <div class="lp-title">嘉義縣立民雄國中 ${escText((CN[grade] || grade) + '年 ' + classNum + ' 班')} 老師　調課時間表</div>
+            <table class="lp-table"><thead>
+            <tr><th colspan="2">日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
+            <tr><th colspan="2" class="lp-corner">節次 星期/時間</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
+            ${[0,1,2,3,4,5,6,7,8].map(rowHtml).join('')}
+            </tbody></table>
+        </div>`;
+        html += `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copy()}${copy()}</div></div>`;
+    });
+    return html;
+}
+function printSwapSheets() {
+    if (!leaveStaging.some(r => r.action === '調課')) { alert('暫存區目前沒有調課紀錄。'); return; }
+    const area = document.getElementById('leavePrintArea');
+    area.innerHTML = buildSwapPrintHtml(leaveStaging);
+    leaveStaging.forEach(r => { if (r.action === '調課') r.printed = 1; });
+    saveLeaveStaging(); renderLeaveStaging();
+    document.body.classList.add('printing-leave');
+    window.print();
+    setTimeout(() => document.body.classList.remove('printing-leave'), 500);
 }
 function printSubSheets() {
     if (!leaveStaging.length) { alert('暫存區目前沒有紀錄，請先點選代課教師。'); return; }
