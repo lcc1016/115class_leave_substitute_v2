@@ -1222,10 +1222,10 @@ label[for="leaveTeacherSelect"] {
 .lp-sub-copy .lp-sub-head { font-size: 11pt; }
 .lp-sub-copy .lp-title { font-size: 15pt; margin-bottom: 4px; }
 .lp-sub-copy .lp-teacher { font-size: 11pt; margin-bottom: 4px; }
-.lp-sub-copy .lp-table th { font-size: 10pt; height: 18px; }
+.lp-sub-copy .lp-table th { font-size: 10pt; height: 16px; }
 .lp-sub-copy .lp-period { font-size: 10pt; }
 .lp-sub-copy .lp-time { font-size: 9pt; }
-.lp-sub-copy .lp-cell { height: 52px; font-size: 10pt; line-height: 1.35; }
+.lp-sub-copy .lp-cell { height: 42px; font-size: 10pt; line-height: 1.35; }
 .lp-sub-copy .lp-subj { font-size: 11pt; }
 .lp-sub-copy .lp-note { font-size: 10pt; }
 
@@ -1257,3 +1257,5 @@ label[for="leaveTeacherSelect"] {
 
 .lp-class-name{text-align:center;font-size:20pt;font-weight:700;margin-bottom:4px}
 .lp-class-page{page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
+
+.lp-sub-page{page-break-inside:avoid;break-inside:avoid}
