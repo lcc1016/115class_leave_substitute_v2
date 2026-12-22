@@ -2465,7 +2465,7 @@ ${tableHTML}
 document.addEventListener('DOMContentLoaded', () => {
     initDomReferences();
     ensurePatrolAuthUI(); 
-    initViewCounter(); 
+    incrementViewCounter(); 
 
     const schoolName = (typeof CONFIG !== 'undefined' && CONFIG.SCHOOL_NAME) ? CONFIG.SCHOOL_NAME : '民雄國中'; 
     document.title = `${schoolName} 課表查詢`; 
