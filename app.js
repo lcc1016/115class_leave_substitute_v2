@@ -1968,8 +1968,7 @@ function buildSubPrintHtml(records) {
         };
         const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period].replace('/', '<br>/<br>')}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
-        const copy = label => `<div class="lp-sub-copy">
-            <div class="lp-copy-label">${label}</div>
+        const copy = () => `<div class="lp-sub-copy">
             <div class="lp-sub-head">敬請 自${first.getMonth() + 1}月${first.getDate()}日 至${last.getMonth() + 1}月${last.getDate()}日 ${escText(action)}　${escText(leave)} 老師下列課程：</div>
             <div class="lp-title">嘉義縣立民雄國中 ${escText(sub)} 老師　調代課時間表</div>
             <div class="lp-teacher">假別：${escText(leaveType)}</div>
@@ -1980,7 +1979,7 @@ function buildSubPrintHtml(records) {
             </tbody></table>
             <div class="lp-note">代課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
-        html += `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copy('第一聯：教學組留底')}${copy('第二聯：導師聯')}</div></div>`;
+        html += `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copy()}${copy()}</div></div>`;
     });
     return html;
 }

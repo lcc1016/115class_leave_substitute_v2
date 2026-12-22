@@ -1219,7 +1219,6 @@ label[for="leaveTeacherSelect"] {
 .lp-sub-pair { display: flex; gap: 6mm; }
 .lp-sub-copy { flex: 1 1 0; min-width: 0; border-right: 1px dashed #999; padding-right: 3mm; }
 .lp-sub-copy:last-child { border-right: none; padding-right: 0; }
-.lp-copy-label { text-align: right; font-size: 10pt; }
 .lp-sub-copy .lp-sub-head { font-size: 11pt; }
 .lp-sub-copy .lp-title { font-size: 15pt; margin-bottom: 4px; }
 .lp-sub-copy .lp-teacher { font-size: 11pt; margin-bottom: 4px; }
