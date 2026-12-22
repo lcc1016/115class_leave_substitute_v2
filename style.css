@@ -1256,3 +1256,4 @@ label[for="leaveTeacherSelect"] {
 .lp-class-copy .lp-subj{font-size:14pt}
 
 .lp-class-name{text-align:center;font-size:20pt;font-weight:700;margin-bottom:4px}
+.lp-class-page{page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
