@@ -83,7 +83,7 @@ let patrolAuthenticated = false;
 let currentPatrolOfficer = '';
 
 
-const PERIODS_ALL   = [0, 1, 2, 3, 4, 5, 6, 7, 8]; // 定義所有節次陣列 (0=早自習, 1~8=第1~8節)
+const PERIODS_ALL   = [0, 1, 2, 3, 4, 5, 6, 7, 8]; // 定義所有節次陣列 (0=早修, 1~8=第1~8節)
 const DAYS          = ['一', '二', '三', '四', '五']; // 定義星期名稱陣列
 
 /* ── DOM 參考 ─────────────────────────────────────────────── */ 
@@ -1087,7 +1087,7 @@ function submitTeacherQuery() {
    巡堂課表查詢：讀取 teachername、s{星期}{節次}、c{星期}{節次}
 ═══════════════════════════════════════════════════════════ */
 /* 依當下時間預設巡堂星期與節次：
-   上課中→該節；下課→下一節；午休→第5節；早自習/第1節前→第1節；
+   上課中→該節；下課→下一節；午休→第5節；早修/第1節前→第1節；
    第8節結束後→第8節；週末→週一第1節 */
 function getPatrolDefaultByTime(now) {
     const d = now || new Date();
@@ -1401,7 +1401,7 @@ function buildScheduleTable(cells, mode, currentClassName = '') {
     if (hasEarly) { 
         const et = periods[0] || { start: '07:35', end: '08:10' }; 
         html += `<tr><td class="td-period">
-            <div class="period-num">早自習</div>
+            <div class="period-num">早修</div>
             <div class="period-time">${escText(et.start)}<br>${escText(et.end)}</div>
         </td>`; 
         for (let d = 1; d <= 5; d++) { 
@@ -1564,7 +1564,7 @@ function showAvailableTeachers(subject, day, period, className) {
     const { baseSubject, primaryTeachers, otherTeachersMap } =
         getAvailableTeachers(subject, day, period, className);
 
-    const periodText = period === 0 ? '早自習' : `第 ${period} 節`; 
+    const periodText = period === 0 ? '早修' : `第 ${period} 節`; 
     const dayText = DAYS[day - 1] || day; 
     
     const modalTitle = document.getElementById('modalTitle'); 
@@ -1834,7 +1834,7 @@ function renderLeaveSuggestion() {
         const subj = (row[`s${day}${period}`] || '').trim();
         const cls = (row[`c${day}${period}`] || '').trim();
         const t = times[period];
-        const periodCell = `<span class="period-num">${period === 0 ? '早自習' : '第' + period + '節'}</span>` +
+        const periodCell = `<span class="period-num">${period === 0 ? '早修' : '第' + period + '節'}</span>` +
             (t ? `<span class="period-time">${escText(t.start)}-${escText(t.end)}</span>` : '');
 
         if (!subj) {
@@ -2120,7 +2120,7 @@ function buildLeavePrintHtml(records) {
     const CN = { '7': '七', '8': '八', '9': '九' };
     const times = { 0: '07:30/08:10', 1: '08:20/09:05', 2: '09:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
-    const names = { 0: '早自修', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
+    const names = { 0: '早修', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
         5: '第五節', 6: '第六節', 7: '第七節', 8: '第八節' };
     const year = new Date().getFullYear();
     const recDate = r => new Date(year, r.month - 1, r.day);
@@ -2176,7 +2176,7 @@ function buildSubPrintHtml(records) {
     const CN = { '7': '七', '8': '八', '9': '九' };
     const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
-    const names = { 0: '早自習', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
+    const names = { 0: '早修', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
         5: '第五節', 6: '第六節', 7: '第七節', 8: '第八節' };
     const year = new Date().getFullYear();
     const recDate = r => new Date(year, r.month - 1, r.day);
@@ -2226,7 +2226,7 @@ function buildSwapPrintHtml(records) {
     const CN = { '7': '七', '8': '八', '9': '九' };
     const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
-    const names = { 0: '早自習', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
+    const names = { 0: '早修', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
         5: '第五節', 6: '第六節', 7: '第七節', 8: '第八節' };
     const year = new Date().getFullYear();
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
@@ -2282,7 +2282,7 @@ function buildSwapTeacherPrintHtml(records) {
     const CN = { '7': '七', '8': '八', '9': '九' };
     const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
-    const names = { 0: '早自習', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
+    const names = { 0: '早修', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
         5: '第五節', 6: '第六節', 7: '第七節', 8: '第八節' };
     const year = new Date().getFullYear();
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };

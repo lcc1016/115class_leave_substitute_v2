@@ -1268,3 +1268,4 @@ label[for="leaveTeacherSelect"] {
 .lp-class-copy .lp-title{font-size:16pt;margin-bottom:3px}
 .lp-class-copy .lp-sub-head{font-size:12pt}
 .leave-print-sheet:last-child{page-break-after:auto;break-after:auto}
+.lp-table td:first-child,.lp-table th:first-child{width:9%}
