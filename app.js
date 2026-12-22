@@ -1093,6 +1093,9 @@ function getPatrolDefaultByTime(now) {
     const d = now || new Date();
     const dow = d.getDay(); // 0=週日, 6=週六
     if (dow === 0 || dow === 6) return { day: 1, period: 1, status: 'weekend' };
+    const actionNow = (document.getElementById('leaveActionInput')?.value || '').trim();
+    if (actionNow === '調課') { renderSwapPanel(row, teacher, date); return; }
+    swapSource = null;
     const day = dow; // 週一=1 ... 週五=5
     const mins = d.getHours() * 60 + d.getMinutes();
     const toMins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
@@ -1661,6 +1664,110 @@ function onLeaveSubjectChange() {
     renderLeaveSuggestion();
 }
 
+/* ── 調課對調（試用）：週課表點原課程 → 點目標節次 → 跳出原科目/老師確認 ── */
+let swapSource = null; // {day, period, subj, cls}
+function classLessonAt(cls, day, period) {
+    for (const r of scheduleData) {
+        const c = (r[`c${day}${period}`] || '').trim();
+        if (c.split(/[\s/]+/).includes(cls)) {
+            return { subject: (r[`s${day}${period}`] || '').trim(), teacher: r.teachername };
+        }
+    }
+    return null;
+}
+function renderSwapPanel(row, teacher, date) {
+    const resultEl = document.getElementById('leaveResult');
+    const monday = new Date(date); monday.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+    const dateOf = day => { const d = new Date(monday); d.setDate(monday.getDate() + day - 1); return d; };
+    let html = `<div class="leave-day-title">調課對調：先點 ${escText(teacher)} 要移動的課程（週課表）</div>
+    <table class="schedule-table leave-table swap-table"><thead><tr><th>節次</th>` +
+        [1,2,3,4,5].map(day => `<th>星期${'一二三四五'[day-1]}<br>${dateOf(day).getMonth()+1}/${dateOf(day).getDate()}</th>`).join('') +
+        `</tr></thead><tbody>`;
+    for (let period = 1; period <= 8; period++) {
+        html += `<tr><td class="td-period">第${period}節</td>`;
+        for (let day = 1; day <= 5; day++) {
+            const subj = (row[`s${day}${period}`] || '').trim();
+            const cls = (row[`c${day}${period}`] || '').trim();
+            const sel = swapSource && swapSource.day === day && swapSource.period === period;
+            html += subj
+                ? `<td class="swap-cell${sel ? ' swap-selected' : ''}" onclick="selectSwapSource(${day},${period},'${escJsParam(subj)}','${escJsParam(cls)}')"><div class="cell-subject">${escText(subj)}</div><div class="leave-class">${escText(cls)}</div></td>`
+                : `<td class="leave-none">—</td>`;
+        }
+        html += '</tr>';
+    }
+    html += '</tbody></table>';
+    if (swapSource) {
+        const cls = swapSource.cls.split(/[\s/]+/).filter(Boolean)[0];
+        html += `<div class="leave-day-title">已選：星期${'一二三四五'[swapSource.day-1]}第${swapSource.period}節 ${escText(swapSource.subj)}／${escText(cls)}　→　點下方 ${escText(cls)} 週課表要對調的節次</div>
+        <table class="schedule-table leave-table swap-table"><thead><tr><th>節次</th>` +
+            [1,2,3,4,5].map(day => `<th>星期${'一二三四五'[day-1]}<br>${dateOf(day).getMonth()+1}/${dateOf(day).getDate()}</th>`).join('') +
+            `</tr></thead><tbody>`;
+        for (let period = 1; period <= 8; period++) {
+            html += `<tr><td class="td-period">第${period}節</td>`;
+            for (let day = 1; day <= 5; day++) {
+                const lesson = classLessonAt(cls, day, period);
+                const isSource = day === swapSource.day && period === swapSource.period;
+                html += lesson && !isSource
+                    ? `<td class="swap-cell" onclick="confirmSwap(${day},${period})"><div class="cell-subject">${escText(lesson.subject)}</div><div class="leave-class">${escText(lesson.teacher)}</div></td>`
+                    : `<td class="leave-none">${isSource ? '原課程' : '—'}</td>`;
+            }
+            html += '</tr>';
+        }
+        html += '</tbody></table>';
+    }
+    resultEl.innerHTML = html;
+}
+function selectSwapSource(day, period, subj, cls) {
+    swapSource = { day, period, subj, cls };
+    renderLeaveSuggestion();
+}
+function confirmSwap(day, period) {
+    const teacher = document.getElementById('leaveTeacherSelect')?.value || '';
+    const dateEl = document.getElementById('leaveDate');
+    const [y, m, d] = dateEl.value.split('-').map(Number);
+    const base = new Date(y, m - 1, d);
+    const monday = new Date(base); monday.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+    const dateOf = dd => { const x = new Date(monday); x.setDate(monday.getDate() + dd - 1); return x; };
+    const srcDate = dateOf(swapSource.day), tgtDate = dateOf(day);
+    const cls = swapSource.cls.split(/[\s/]+/).filter(Boolean)[0];
+    const lesson = classLessonAt(cls, day, period);
+    if (!lesson) return;
+    const warnings = [];
+    const tRow = scheduleData.find(r => r.teachername === teacher);
+    if (tRow && (tRow[`s${day}${period}`] || '').trim() && !(day === swapSource.day && period === swapSource.period))
+        warnings.push(`⚠ ${teacher} 在目標節次已有課：${tRow[`s${day}${period}`]}／${tRow[`c${day}${period}`]}`);
+    const oRow = scheduleData.find(r => r.teachername === lesson.teacher);
+    if (oRow && (oRow[`s${swapSource.day}${swapSource.period}`] || '').trim() &&
+        (oRow[`c${swapSource.day}${swapSource.period}`] || '').trim() !== cls)
+        warnings.push(`⚠ ${lesson.teacher} 在原節次已有其他課：${oRow[`s${swapSource.day}${swapSource.period}`]}／${oRow[`c${swapSource.day}${swapSource.period}`]}`);
+    const msg = `調課對調確認\n\n` +
+        `原課程：${srcDate.getMonth()+1}/${srcDate.getDate()}（星期${'一二三四五'[swapSource.day-1]}）第${swapSource.period}節 ${cls} ${swapSource.subj}（${teacher}）\n` +
+        `對調課程：${tgtDate.getMonth()+1}/${tgtDate.getDate()}（星期${'一二三四五'[day-1]}）第${period}節 ${cls} ${lesson.subject}（${lesson.teacher}）\n\n` +
+        `對調後：${teacher} 改上 ${tgtDate.getMonth()+1}/${tgtDate.getDate()} 第${period}節 ${swapSource.subj}；${lesson.teacher} 改上 ${srcDate.getMonth()+1}/${srcDate.getDate()} 第${swapSource.period}節 ${lesson.subject}。` +
+        (warnings.length ? `\n\n${warnings.join('\n')}` : '') +
+        `\n\n確定加入暫存？`;
+    if (!confirm(msg)) return;
+    const leaveType = (document.getElementById('leaveTypeInput')?.value || '').trim();
+    const actingTutor = (document.getElementById('leaveActingTutorInput')?.value || '').trim();
+    const cm = cls.match(/^(\d)(\d{2})$/);
+    const rec = {
+        leaveTeacher: teacher, month: srcDate.getMonth() + 1, day: srcDate.getDate(),
+        weekday: '一二三四五'[swapSource.day - 1],
+        grade: cm ? cm[1] : cls, classNum: cm ? String(Number(cm[2])) : '',
+        period: swapSource.period, subject: swapSource.subj,
+        action: '調課', leaveType, fee: '',
+        subMonth: tgtDate.getMonth() + 1, subDay: tgtDate.getDate(),
+        subWeekday: '一二三四五'[day - 1], subPeriod: period, subSubject: lesson.subject,
+        subTeacher: lesson.teacher,
+        tutor: homeroomData[cls] || '', actingTutor, printed: 0
+    };
+    const idx = leaveStaging.findIndex(r => r.leaveTeacher === rec.leaveTeacher && r.month === rec.month &&
+        r.day === rec.day && String(r.period) === String(rec.period));
+    if (idx >= 0) leaveStaging[idx] = rec; else leaveStaging.push(rec);
+    swapSource = null;
+    saveLeaveStaging(); renderLeaveStaging(); renderLeaveSuggestion();
+}
+
 function renderLeaveSuggestion() {
     const dateEl = document.getElementById('leaveDate');
     const weekdayEl = document.getElementById('leaveWeekday');
@@ -1781,7 +1888,7 @@ function leaveFeeByRule(action, leaveType, period) {
     if (!leaveType) return '';
     return ['事假','病假','事病補休假','生理假'].includes(leaveType) ? '自費' : '公費';
 }
-function onLeaveOptionChange() { /* 選項套用到之後點選的暫存紀錄 */ }
+function onLeaveOptionChange() { renderLeaveSuggestion(); }
 
 function stageLeaveRecord(period, subj, clsName, subTeacher) {
     const dateEl = document.getElementById('leaveDate');
@@ -1975,7 +2082,7 @@ function renderLeaveStaging() {
             <td>第${escText(String(r.period))}節</td>
             <td>${escText(r.grade)}年${escText(r.classNum)}班</td>
             <td>${inp(i,'subject',r.subject,84)}</td>
-            <td>${inp(i,'action',r.action,52)}</td>
+            <td>${inp(i,'action',r.action,52)}${r.action==='調課'&&r.subMonth?`<div class="leave-conflict-note" style="color:#0369a1">↔ ${r.subMonth}/${r.subDay}(${escText(r.subWeekday)})第${r.subPeriod}節 ${escText(r.subSubject||'')}</div>`:''}</td>
             <td>${inp(i,'leaveType',r.leaveType,84)}</td>
             <td>${inp(i,'fee',r.fee,52)}</td>
             <td>${inp(i,'subTeacher',r.subTeacher,84,'leaveAllTeachersOptions')}${conflict ? '<div class="leave-conflict-note">⚠ 同節重複</div>' : ''}</td>
