@@ -1093,9 +1093,6 @@ function getPatrolDefaultByTime(now) {
     const d = now || new Date();
     const dow = d.getDay(); // 0=週日, 6=週六
     if (dow === 0 || dow === 6) return { day: 1, period: 1, status: 'weekend' };
-    const actionNow = (document.getElementById('leaveActionInput')?.value || '').trim();
-    if (actionNow === '調課') { renderSwapPanel(row, teacher, date); return; }
-    swapSource = null;
     const day = dow; // 週一=1 ... 週五=5
     const mins = d.getHours() * 60 + d.getMinutes();
     const toMins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
@@ -1812,6 +1809,9 @@ function renderLeaveSuggestion() {
         return;
     }
 
+    const actionNow = (document.getElementById('leaveActionInput')?.value || '').trim();
+    if (actionNow === '調課') { renderSwapPanel(row, teacher, date); return; }
+    swapSource = null;
     const day = dow;
     const periods = row[`s${day}0`] ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8];
     const times = (typeof CONFIG !== 'undefined' && CONFIG.PERIOD_TIMES) || {};
