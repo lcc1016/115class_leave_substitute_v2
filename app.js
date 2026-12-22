@@ -2214,7 +2214,7 @@ function buildSubPrintHtml(records) {
             <table class="lp-table"><thead>
             <tr><th colspan="2">日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
             <tr><th colspan="2" class="lp-corner">節次 星期/時間</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
-            ${[0,1,2,3,4,5,6,7,8].map(rowHtml).join('')}
+            ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="7" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
             <div class="lp-note">代課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
@@ -2271,7 +2271,7 @@ function buildSwapPrintHtml(records) {
             <table class="lp-table"><thead>
             <tr><th colspan="2">日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
             <tr><th colspan="2" class="lp-corner">節次 星期/時間</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
-            ${[0,1,2,3,4,5,6,7,8].map(rowHtml).join('')}
+            ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="7" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
         </div>`;
         html += `<div class="leave-print-sheet lp-class-page">${copy()}</div><div class="leave-print-sheet lp-class-page">${copy()}</div>`;
@@ -2324,7 +2324,7 @@ function buildSwapTeacherPrintHtml(records) {
             <table class="lp-table"><thead>
             <tr><th colspan="2">日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
             <tr><th colspan="2" class="lp-corner">節次 星期/時間</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
-            ${[0,1,2,3,4,5,6,7,8].map(rowHtml).join('')}
+            ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="7" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
             <div class="lp-note">調課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
