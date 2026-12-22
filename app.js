@@ -661,7 +661,17 @@ function ensurePatrolAuthUI() {
             try {
                 const data = await patrolCodeApi({ action: 'patrolLogin', code });
                 if (!data || !data.success || !data.officer) {
-                    error.textContent = (data && data.message) || '代碼錯誤，請確認後重新輸入。';
+                    patrolAuthAttempts++;
+                    if (patrolAuthAttempts >= 3) {
+                        overlay.classList.remove('show');
+                        input.value = '';
+                        error.textContent = '';
+                        alert('代碼輸入錯誤已達 3 次，登入視窗已關閉。');
+                        switchTab('class');
+                        return;
+                    }
+                    error.textContent = ((data && data.message) || '代碼錯誤，請確認後重新輸入。') +
+                        `（已錯誤 ${patrolAuthAttempts} 次，3 次將關閉視窗）`;
                     input.select();
                     return;
                 }
@@ -743,7 +753,9 @@ function updatePatrolOfficerBadge() {
     queryBtn.style.cursor = patrolAuthenticated ? 'pointer' : 'not-allowed';
 }
 
+let patrolAuthAttempts = 0;
 function openPatrolAuth() {
+    patrolAuthAttempts = 0;
     ensurePatrolAuthUI();
     const overlay = document.getElementById('patrolAuthOverlay');
     const error = document.getElementById('patrolAuthError');
@@ -856,8 +868,118 @@ function openPatrolCodeChange() {
     document.getElementById('patrolCurrentCode')?.focus();
 }
 
+/* ── 請假排代開放人員登入（與巡堂代碼分開驗證，3次錯誤關閉視窗） ── */
+let leaveAuthenticated = false;
+let currentLeaveOfficer = '';
+let leaveAuthAttempts = 0;
+async function leaveAuthApi(payload) {
+    const resp = await fetch(CONFIG.LEAVE_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+    });
+    return resp.json();
+}
+function ensureLeaveAuthUI() {
+    ensurePatrolAuthUI(); // 共用登入視窗樣式
+    if (!document.getElementById('leaveAuthOverlay')) {
+        const overlay = document.createElement('div');
+        overlay.id = 'leaveAuthOverlay';
+        overlay.innerHTML = `
+            <form id="leaveAuthCard" autocomplete="off">
+                <h3>請假排代人員登入</h3>
+                <p>本模組僅開放部分行政人員操作，請輸入您的專屬密碼（英數字4–6碼）。</p>
+                <input id="leavePassword" class="patrol-code-input" type="password" maxlength="6"
+                    pattern="[A-Za-z0-9]{4,6}" placeholder="請輸入密碼" autocomplete="off"
+                    autocapitalize="characters" spellcheck="false" required>
+                <div id="leaveAuthError" role="alert"></div>
+                <button id="leaveAuthSubmit" type="submit">登入請假排代</button>
+            </form>`;
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.55)';
+        document.body.appendChild(overlay);
+        const card = document.getElementById('leaveAuthCard');
+        card.style.cssText = 'width:min(100%,390px);box-sizing:border-box;background:#fff;border-radius:18px;padding:28px 24px;box-shadow:0 18px 55px rgba(0,0,0,.22)';
+        card.querySelector('h3').style.cssText = 'margin:0 0 8px;color:#0369a1;font-size:1.35rem';
+        card.querySelector('p').style.cssText = 'margin:0 0 18px;color:#64748b';
+        document.getElementById('leaveAuthError').style.cssText = 'min-height:24px;color:#dc2626;margin-top:8px;font-size:.92rem';
+        document.getElementById('leaveAuthSubmit').style.cssText = 'width:100%;border:0;border-radius:9px;padding:13px;color:white;background:#0284c7;font-size:1rem;font-weight:700;cursor:pointer';
+        card.addEventListener('submit', async event => {
+            event.preventDefault();
+            const input = document.getElementById('leavePassword');
+            const error = document.getElementById('leaveAuthError');
+            const code = input.value.trim().toUpperCase();
+            if (!/^[A-Z0-9]{4,6}$/.test(code)) {
+                error.textContent = '密碼格式不正確，請輸入英數字4–6碼。';
+                input.select(); return;
+            }
+            error.textContent = '';
+            try {
+                const data = await leaveAuthApi({ action: 'leaveLogin', code });
+                if (!data || !data.success) {
+                    leaveAuthAttempts++;
+                    if (leaveAuthAttempts >= 3) {
+                        overlay.style.display = 'none';
+                        input.value = ''; error.textContent = '';
+                        alert('密碼輸入錯誤已達 3 次，登入視窗已關閉。');
+                        switchTab('class');
+                        return;
+                    }
+                    error.textContent = ((data && data.message) || '密碼錯誤。') +
+                        `（已錯誤 ${leaveAuthAttempts} 次，3 次將關閉視窗）`;
+                    input.select(); return;
+                }
+                leaveAuthenticated = true;
+                currentLeaveOfficer = data.officer;
+                sessionStorage.setItem('leaveOfficerCode', code);
+                overlay.style.display = 'none';
+                input.value = '';
+                updateLeaveOfficerBadge();
+                switchTab('leave');
+            } catch (err) {
+                error.textContent = '無法連線驗證密碼，請確認網路後再試一次。';
+            }
+        });
+    }
+}
+function openLeaveAuth() {
+    leaveAuthAttempts = 0;
+    ensureLeaveAuthUI();
+    document.getElementById('leaveAuthError').textContent = '';
+    document.getElementById('leaveAuthOverlay').style.display = 'flex';
+    document.getElementById('leavePassword')?.focus();
+}
+function updateLeaveOfficerBadge() {
+    const panel = document.getElementById('panelLeave');
+    if (!panel) return;
+    let bar = document.getElementById('leaveOfficerBar');
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'leaveOfficerBar';
+        bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;';
+        panel.insertBefore(bar, panel.firstChild);
+    }
+    bar.innerHTML = `<span style="display:inline-flex;padding:8px 13px;border-radius:999px;color:#075985;background:#e0f2fe;font-weight:700;">排代操作人員：${escText(currentLeaveOfficer || '尚未登入')}</span>
+        <button class="btn btn-secondary btn-sm" onclick="changeLeaveCode()">🔑 更改密碼</button>`;
+}
+async function changeLeaveCode() {
+    const current = sessionStorage.getItem('leaveOfficerCode') || '';
+    const newCode = (prompt('請輸入新密碼（英數字4–6碼）：') || '').trim().toUpperCase();
+    if (!newCode) return;
+    if (!/^[A-Z0-9]{4,6}$/.test(newCode)) { alert('新密碼需為英數字4–6碼。'); return; }
+    const again = (prompt('請再輸入一次新密碼確認：') || '').trim().toUpperCase();
+    if (again !== newCode) { alert('兩次輸入不一致，未更改。'); return; }
+    try {
+        const data = await leaveAuthApi({ action: 'leaveChangeCode', code: current, newCode });
+        if (data.success) {
+            sessionStorage.setItem('leaveOfficerCode', newCode);
+            alert('✅ ' + data.message);
+        } else alert('❌ ' + data.message);
+    } catch (err) { alert('❌ 連線失敗：' + err.message); }
+}
+
 function switchTab(tab) {
     if (tab === 'patrol' && !patrolAuthenticated) { openPatrolAuth(); return; }
+    if (tab === 'leave' && !leaveAuthenticated) { openLeaveAuth(); return; }
     const tabs = {
         class: ['tabClass', 'panelClass'],
         teacher: ['tabTeacher', 'panelTeacher'],
@@ -1722,11 +1844,8 @@ async function finishLeaveArrangement() {
     }
     if (!confirm('排代作業完成將依序：列印排代單與代課單 → 寫入調代課資料庫 → 寄 MAIL 通知。\n\n共 ' +
         leaveStaging.length + ' 筆：\n' + lines.join('\n') + '\n\n確定執行？')) return;
-    let code = localStorage.getItem('leaveWriteCode') || '';
-    if (!code) {
-        code = prompt('請輸入寫入代碼（輸入一次後會記住）：') || '';
-        if (!code) return;
-    }
+    const code = sessionStorage.getItem('leaveOfficerCode') || '';
+    if (!code) { alert('請先登入請假排代模組。'); openLeaveAuth(); return; }
     { // 先列印排代單+代課單，T欄帶 1 寫入
         const area = document.getElementById('leavePrintArea');
         area.innerHTML = buildLeavePrintHtml(leaveStaging) + buildSubPrintHtml(leaveStaging);
@@ -1744,12 +1863,10 @@ async function finishLeaveArrangement() {
         });
         const result = await resp.json();
         if (result.success) {
-            localStorage.setItem('leaveWriteCode', code);
             leaveStaging = [];
             saveLeaveStaging(); renderLeaveStaging(); renderLeaveSuggestion();
             alert('✅ ' + result.message);
         } else {
-            if (String(result.message || '').includes('代碼')) localStorage.removeItem('leaveWriteCode');
             alert('❌ ' + result.message + '\n\n暫存紀錄保留，可修正後再按一次。');
         }
     } catch (err) {
@@ -1760,19 +1877,14 @@ async function finishLeaveArrangement() {
 /* ── 已排代查詢／退單重排 ── */
 let reassignRecords = [];
 async function leaveApiPost(payload) {
-    let code = localStorage.getItem('leaveWriteCode') || '';
-    if (!code) {
-        code = prompt('請輸入寫入代碼（輸入一次後會記住）：') || '';
-        if (!code) throw new Error('未輸入代碼');
-    }
+    const code = sessionStorage.getItem('leaveOfficerCode') || '';
+    if (!code) throw new Error('請先登入請假排代模組');
     const resp = await fetch(CONFIG.LEAVE_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ code, ...payload })
     });
     const result = await resp.json();
-    if (result.success) localStorage.setItem('leaveWriteCode', code);
-    else if (String(result.message || '').includes('代碼')) localStorage.removeItem('leaveWriteCode');
     return result;
 }
 async function queryAssignedRecords() {
