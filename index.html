@@ -195,9 +195,12 @@
                         <datalist id="leaveTypeOptions"></datalist>
                     </div>
                     <div class="form-group">
-                        <label for="leaveActionInput">代課／調課</label>
-                        <input id="leaveActionInput" class="form-control" list="leaveActionOptions" placeholder="代課" oninput="onLeaveOptionChange()" onchange="onLeaveOptionChange()">
-                        <datalist id="leaveActionOptions"><option value="代課"></option><option value="調課"></option></datalist>
+                        <label>代課／調課</label>
+                        <div class="leave-action-toggle">
+                            <button type="button" id="leaveActionSub" class="btn leave-action-btn active" onclick="setLeaveAction('代課')">代課</button>
+                            <button type="button" id="leaveActionSwap" class="btn leave-action-btn" onclick="setLeaveAction('調課')">調課</button>
+                        </div>
+                        <input type="hidden" id="leaveActionInput" value="代課">
                     </div>
                     <div class="form-group">
                         <label for="leaveActingTutorInput">代導（請假人員是導師時填）</label>

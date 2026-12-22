@@ -1236,3 +1236,7 @@ label[for="leaveTeacherSelect"] {
 .swap-cell{cursor:pointer;text-align:center;vertical-align:middle}
 .swap-cell:hover{background:#e0f2fe}
 .swap-selected{background:#fef08a!important;outline:2px solid #eab308}
+
+.leave-action-toggle{display:flex;gap:8px}
+.leave-action-btn{flex:1;padding:8px 0;border:2px solid #cbd5e1;background:#fff;border-radius:8px;font-size:1rem;cursor:pointer;color:#475569}
+.leave-action-btn.active{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:700}

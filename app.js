@@ -1634,6 +1634,7 @@ function initLeavePanel() {
         [...new Set(scheduleData.map(r => r.teachername).filter(Boolean))].sort()
             .forEach(t => { const o = document.createElement('option'); o.value = t; allDl.appendChild(o); });
     }
+    syncLeaveActionButtons();
     renderLeaveStaging();
     renderLeaveSuggestion();
     if (!window._leaveActionWatch) {
@@ -1896,6 +1897,17 @@ function leaveFeeByRule(action, leaveType, period) {
     return ['事假','病假','事病補休假','生理假'].includes(leaveType) ? '自費' : '公費';
 }
 function onLeaveOptionChange() { renderLeaveSuggestion(); }
+function setLeaveAction(v) {
+    const el = document.getElementById('leaveActionInput');
+    if (el) el.value = v;
+    syncLeaveActionButtons();
+    renderLeaveSuggestion();
+}
+function syncLeaveActionButtons() {
+    const v = (document.getElementById('leaveActionInput')?.value || '').trim() || '代課';
+    document.getElementById('leaveActionSub')?.classList.toggle('active', v !== '調課');
+    document.getElementById('leaveActionSwap')?.classList.toggle('active', v === '調課');
+}
 
 function stageLeaveRecord(period, subj, clsName, subTeacher) {
     const dateEl = document.getElementById('leaveDate');
@@ -1946,6 +1958,7 @@ function addNewLeaveRecord() {
     const dl = document.getElementById('leaveTeacherOptions');
     if (dl) dl.innerHTML = '';
     renderLeaveSuggestion();
+    const actEl=document.getElementById('leaveActionInput'); if(actEl) actEl.value='代課'; syncLeaveActionButtons();
     document.getElementById('leaveSubjectSelect')?.focus();
 }
 async function finishLeaveArrangement() {
