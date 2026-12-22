@@ -1636,6 +1636,13 @@ function initLeavePanel() {
     }
     renderLeaveStaging();
     renderLeaveSuggestion();
+    if (!window._leaveActionWatch) {
+        let lastAction = (document.getElementById('leaveActionInput')?.value || '').trim();
+        window._leaveActionWatch = setInterval(() => {
+            const cur = (document.getElementById('leaveActionInput')?.value || '').trim();
+            if (cur !== lastAction) { lastAction = cur; renderLeaveSuggestion(); }
+        }, 400);
+    }
 }
 
 function onLeaveDateChange() {
