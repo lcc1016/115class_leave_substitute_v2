@@ -2265,8 +2265,9 @@ function buildSwapPrintHtml(records) {
         const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td><td class="lp-time">${times[period].replace('/', '<br>/<br>')}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
         const copy = () => `<div class="lp-class-copy">
+            <div class="lp-class-name">${escText((CN[grade] || grade) + '年 ' + classNum + ' 班')}</div>
             <div class="lp-sub-head">敬請 自${first.getMonth() + 1}月${first.getDate()}日 至${last.getMonth() + 1}月${last.getDate()}日 調課下列課程：</div>
-            <div class="lp-title">嘉義縣立民雄國中 ${escText((CN[grade] || grade) + '年 ' + classNum + ' 班')} 老師　調課時間表</div>
+            <div class="lp-title">嘉義縣立民雄國中　調課時間表</div>
             <table class="lp-table"><thead>
             <tr><th colspan="2">日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
             <tr><th colspan="2" class="lp-corner">節次 星期/時間</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
