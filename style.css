@@ -1285,3 +1285,4 @@ label[for="leaveTeacherSelect"] {
 .lp-leave-half .lp-table th{font-size:10pt;height:16px}
 .lp-leave-half .lp-cell{height:34px;font-size:9pt;line-height:1.25}
 .lp-leave-half .lp-subj{font-size:10pt}
+.swap-legend{display:inline-block;width:18px;height:14px;background:#fee2e2;border:1px solid #fca5a5;vertical-align:-2px;border-radius:3px}

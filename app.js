@@ -1703,7 +1703,7 @@ function renderSwapPanel(row, teacher, date) {
     html += '</tbody></table>';
     if (swapSource) {
         const cls = swapSource.cls.split(/[\s/]+/).filter(Boolean)[0];
-        html += `<div class="leave-day-title">已選：星期${'一二三四五'[swapSource.day-1]}第${swapSource.period}節 ${escText(swapSource.subj)}／${escText(cls)}　→　點下方 ${escText(cls)} 週課表要對調的節次</div>
+        html += `<div class="leave-day-title">已選：星期${'一二三四五'[swapSource.day-1]}第${swapSource.period}節 ${escText(swapSource.subj)}／${escText(cls)}　→　點下方 ${escText(cls)} 週課表要對調的節次　<span class="swap-legend"></span> 衝堂</div>
         <table class="schedule-table leave-table swap-table"><thead><tr><th>節次</th>` +
             [1,2,3,4,5].map(day => `<th>星期${'一二三四五'[day-1]}<br>${dateOf(day).getMonth()+1}/${dateOf(day).getDate()}</th>`).join('') +
             `</tr></thead><tbody>`;
