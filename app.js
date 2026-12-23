@@ -1980,7 +1980,7 @@ async function finishLeaveArrangement() {
     if (!code) { alert('請先登入請假排代模組。'); openLeaveAuth(); return; }
     { // 先列印排代單+代課單，T欄帶 1 寫入
         const area = document.getElementById('leavePrintArea');
-        area.innerHTML = buildLeavePrintHtml(leaveStaging) + buildSubPrintHtml(leaveStaging) + buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging); shrinkEmptyPrint(area);
+        area.innerHTML = buildLeavePrintHtml(leaveStaging) + buildSubPrintHtml(leaveStaging) + buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging);
         leaveStaging.forEach(r => { r.printed = 1; });
         saveLeaveStaging(); renderLeaveStaging();
         document.body.classList.add('printing-leave');
@@ -2074,7 +2074,7 @@ async function confirmReassign(i, newSub) {
         action: r.action, leaveType: r.leaveType, fee: r.fee, subTeacher: newSub, tutor: r.tutor,
         actingTutor: r.actingTutor || '', printed: 1 };
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildLeavePrintHtml([rec]) + buildSubPrintHtml([rec]); shrinkEmptyPrint(area);
+    area.innerHTML = buildLeavePrintHtml([rec]) + buildSubPrintHtml([rec]);
     document.body.classList.add('printing-leave');
     window.print();
     setTimeout(() => document.body.classList.remove('printing-leave'), 500);
@@ -2279,7 +2279,7 @@ function buildSwapPrintHtml(records) {
             ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="6" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
         </div>`;
-        html += `<div class="leave-print-sheet lp-class-page">${copy()}</div><div class="leave-print-sheet lp-class-page">${copy()}</div>`;
+        html += `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copy()}${copy()}</div></div>`;
     });
     return html;
 }
@@ -2305,7 +2305,7 @@ function buildSwapTeacherPrintHtml(records) {
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(e);
     });
-    let html = '';
+    const copies = [];
     groups.forEach(list => {
         const teacher = list[0].teacher;
         const dates = list.map(e => new Date(year, e.month - 1, e.day)).sort((a, b) => a - b);
@@ -2333,14 +2333,17 @@ function buildSwapTeacherPrintHtml(records) {
             </tbody></table>
             <div class="lp-note">調課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
-        html += `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copy()}${copy()}</div></div>`;
+        copies.push(copy());
     });
+    let html = '';
+    for (let i = 0; i < copies.length; i += 2)
+        html += `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copies[i]}${copies[i+1] || '<div class="lp-sub-copy"></div>'}</div></div>`;
     return html;
 }
 function printSwapSheets() {
     if (!leaveStaging.some(r => r.action === '調課')) { alert('暫存區目前沒有調課紀錄。'); return; }
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging); shrinkEmptyPrint(area);
+    area.innerHTML = buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging);
     leaveStaging.forEach(r => { if (r.action === '調課') r.printed = 1; });
     saveLeaveStaging(); renderLeaveStaging();
     document.body.classList.add('printing-leave');
@@ -2350,7 +2353,7 @@ function printSwapSheets() {
 function printSubSheets() {
     if (!leaveStaging.length) { alert('暫存區目前沒有紀錄，請先點選代課教師。'); return; }
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildSubPrintHtml(leaveStaging); shrinkEmptyPrint(area);
+    area.innerHTML = buildSubPrintHtml(leaveStaging);
     leaveStaging.forEach(r => { r.printed = 1; });
     saveLeaveStaging(); renderLeaveStaging();
     document.body.classList.add('printing-leave');
@@ -2377,7 +2380,7 @@ function shrinkEmptyPrint(area){
 function printLeaveSheets() {
     if (!leaveStaging.length) { alert('暫存區目前沒有紀錄，請先點選代課教師。'); return; }
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildLeavePrintHtml(leaveStaging); shrinkEmptyPrint(area);
+    area.innerHTML = buildLeavePrintHtml(leaveStaging);
     leaveStaging.forEach(r => { r.printed = 1; }); // T欄：1=已列印，空白=未列印
     saveLeaveStaging(); renderLeaveStaging();
     document.body.classList.add('printing-leave');

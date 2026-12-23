@@ -1288,3 +1288,14 @@ label[for="leaveTeacherSelect"] {
 .swap-legend{display:inline-block;width:18px;height:14px;background:#fee2e2;border:1px solid #fca5a5;vertical-align:-2px;border-radius:3px}
 .lp-period{writing-mode:horizontal-tb;letter-spacing:0;width:11%;font-size:11pt;white-space:nowrap}
 .lp-sub-copy .lp-period,.lp-leave-half .lp-period{font-size:9pt}
+.lp-leave-half{margin-left:auto}
+.lp-table{table-layout:fixed;width:100%}
+.lp-table th:first-child,.lp-period{width:14%}
+.lp-cell{height:36px!important}
+.lp-class-copy{flex:1}
+.lp-class-name{font-size:15pt;margin-bottom:2px}
+.lp-class-copy .lp-sub-head{font-size:10pt}
+.lp-class-copy .lp-title{font-size:13pt;margin-bottom:2px}
+.lp-class-copy .lp-table th{font-size:10pt;height:16px}
+.lp-class-copy .lp-cell{font-size:9pt;line-height:1.25}
+.lp-class-copy .lp-subj{font-size:10pt}
