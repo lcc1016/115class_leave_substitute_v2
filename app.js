@@ -1980,7 +1980,7 @@ async function finishLeaveArrangement() {
     if (!code) { alert('請先登入請假排代模組。'); openLeaveAuth(); return; }
     { // 先列印排代單+代課單，T欄帶 1 寫入
         const area = document.getElementById('leavePrintArea');
-        area.innerHTML = buildLeavePrintHtml(leaveStaging) + buildSubPrintHtml(leaveStaging) + buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging);
+        area.innerHTML = buildLeavePrintHtml(leaveStaging) + buildSubPrintHtml(leaveStaging) + buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging); shrinkEmptyPrint(area);
         leaveStaging.forEach(r => { r.printed = 1; });
         saveLeaveStaging(); renderLeaveStaging();
         document.body.classList.add('printing-leave');
@@ -2074,7 +2074,7 @@ async function confirmReassign(i, newSub) {
         action: r.action, leaveType: r.leaveType, fee: r.fee, subTeacher: newSub, tutor: r.tutor,
         actingTutor: r.actingTutor || '', printed: 1 };
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildLeavePrintHtml([rec]) + buildSubPrintHtml([rec]);
+    area.innerHTML = buildLeavePrintHtml([rec]) + buildSubPrintHtml([rec]); shrinkEmptyPrint(area);
     document.body.classList.add('printing-leave');
     window.print();
     setTimeout(() => document.body.classList.remove('printing-leave'), 500);
@@ -2340,7 +2340,7 @@ function buildSwapTeacherPrintHtml(records) {
 function printSwapSheets() {
     if (!leaveStaging.some(r => r.action === '調課')) { alert('暫存區目前沒有調課紀錄。'); return; }
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging);
+    area.innerHTML = buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging); shrinkEmptyPrint(area);
     leaveStaging.forEach(r => { if (r.action === '調課') r.printed = 1; });
     saveLeaveStaging(); renderLeaveStaging();
     document.body.classList.add('printing-leave');
@@ -2350,7 +2350,7 @@ function printSwapSheets() {
 function printSubSheets() {
     if (!leaveStaging.length) { alert('暫存區目前沒有紀錄，請先點選代課教師。'); return; }
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildSubPrintHtml(leaveStaging);
+    area.innerHTML = buildSubPrintHtml(leaveStaging); shrinkEmptyPrint(area);
     leaveStaging.forEach(r => { r.printed = 1; });
     saveLeaveStaging(); renderLeaveStaging();
     document.body.classList.add('printing-leave');
@@ -2358,10 +2358,26 @@ function printSubSheets() {
     setTimeout(() => document.body.classList.remove('printing-leave'), 500);
 }
 
+
+function shrinkEmptyPrint(area){
+  area.querySelectorAll('.lp-table').forEach(t=>{
+    const rows=[...t.querySelectorAll('tr')];
+    const ncol=rows[0]?rows[0].children.length:0;
+    for(let c=1;c<ncol;c++){
+      const has=rows.slice(2).some(r=>r.children[c]&&r.children[c].textContent.trim());
+      if(!has) rows.forEach(r=>{ if(r.children[c]) r.children[c].style.width='6%'; });
+    }
+    rows.slice(2).forEach(r=>{
+      if(r.querySelector('.lp-lunch')) return;
+      const has=[...r.children].slice(1).some(td=>td.textContent.trim());
+      if(!has) [...r.children].forEach(td=>{td.style.height='14px';td.style.padding='0 2px';});
+    });
+  });
+}
 function printLeaveSheets() {
     if (!leaveStaging.length) { alert('暫存區目前沒有紀錄，請先點選代課教師。'); return; }
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildLeavePrintHtml(leaveStaging);
+    area.innerHTML = buildLeavePrintHtml(leaveStaging); shrinkEmptyPrint(area);
     leaveStaging.forEach(r => { r.printed = 1; }); // T欄：1=已列印，空白=未列印
     saveLeaveStaging(); renderLeaveStaging();
     document.body.classList.add('printing-leave');
