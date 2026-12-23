@@ -1385,3 +1385,6 @@ label[for="leaveTeacherSelect"] {
 
 /* 暫存表固定寬、捲軸保留 (2026-12-23) */
 .schedule-table.leave-stage-table{min-width:1180px!important}
+
+.auth-close{position:absolute;top:10px;right:12px;border:0;background:transparent;font-size:1.25rem;color:#64748b;cursor:pointer;line-height:1;padding:4px}
+.auth-close:hover{color:#0f172a}

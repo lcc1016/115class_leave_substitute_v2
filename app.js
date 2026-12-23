@@ -634,7 +634,8 @@ function ensurePatrolAuthUI() {
         const overlay = document.createElement('div');
         overlay.id = 'patrolAuthOverlay';
         overlay.innerHTML = `
-            <form id="patrolAuthCard" autocomplete="off">
+            <form id="patrolAuthCard" autocomplete="off" style="position:relative">
+                <button type="button" class="auth-close" aria-label="關閉" onclick="closePatrolAuth()">✕</button>
                 <h3>巡堂課表人員登入</h3>
                 <p>請輸入巡堂人員專屬代碼（英數字4–6碼），登入後即可查詢巡堂課表。</p>
                 <input id="patrolPassword" class="patrol-code-input" type="password" maxlength="6"
@@ -886,7 +887,8 @@ function ensureLeaveAuthUI() {
         const overlay = document.createElement('div');
         overlay.id = 'leaveAuthOverlay';
         overlay.innerHTML = `
-            <form id="leaveAuthCard" autocomplete="off">
+            <form id="leaveAuthCard" autocomplete="off" style="position:relative">
+                <button type="button" class="auth-close" aria-label="關閉" onclick="closeLeaveAuth()">✕</button>
                 <h3>請假排代人員登入</h3>
                 <p>本模組僅開放部分行政人員操作，請輸入您的專屬密碼（英數字4–6碼）。</p>
                 <input id="leavePassword" class="patrol-code-input" type="password" maxlength="6"
@@ -2618,3 +2620,14 @@ function printAllSheets() {
     window.print();
     setTimeout(() => document.body.classList.remove('printing-leave'), 500);
 }
+
+/* 登入視窗關閉：X 或 ESC (2026-12-23) */
+function closePatrolAuth(){ const o=document.getElementById('patrolAuthOverlay'); if(o)o.classList.remove('show'); switchTab('class'); }
+function closeLeaveAuth(){ const o=document.getElementById('leaveAuthOverlay'); if(o)o.style.display='none'; switchTab('class'); }
+document.addEventListener('keydown', e=>{
+    if(e.key!=='Escape') return;
+    const p=document.getElementById('patrolAuthOverlay');
+    const l=document.getElementById('leaveAuthOverlay');
+    if(l && l.style.display!=='none' && l.style.display!=='') closeLeaveAuth();
+    else if(p && p.classList.contains('show')) closePatrolAuth();
+});
