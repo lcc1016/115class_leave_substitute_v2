@@ -1272,7 +1272,7 @@ label[for="leaveTeacherSelect"] {
 .lp-table td:first-child,.lp-table th:first-child{width:13%}
 .lp-period,.lp-time{white-space:nowrap}
 .lp-table td:first-child,.lp-table th:first-child{width:8%}
-.lp-table td:nth-child(2){width:11%}
+.lp-table td:nth-child(2){width:10%}
 .lp-table td:first-child,.lp-table th:first-child{width:10%}
 .combo-box{position:absolute;z-index:9999;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);max-height:240px;overflow-y:auto}
 .combo-item{padding:12px 14px;font-size:1.05rem;border-bottom:1px solid #f1f5f9;cursor:pointer}
@@ -1347,3 +1347,20 @@ label[for="leaveTeacherSelect"] {
 .schedule-table.leave-stage-table th:nth-child(12),.schedule-table.leave-stage-table td:nth-child(12){width:7.8%}
 .schedule-table.leave-stage-table th:nth-child(13),.schedule-table.leave-stage-table td:nth-child(13){width:2.0%}
 .schedule-table.leave-stage-table input{width:100%;box-sizing:border-box}
+
+/* 暫存表塞滿寬度不捲動 (2026-12-23) */
+.schedule-table.leave-stage-table{min-width:0}
+.schedule-table.leave-stage-table th:nth-child(1),.schedule-table.leave-stage-table td:nth-child(1){width:8%}
+.schedule-table.leave-stage-table th:nth-child(2),.schedule-table.leave-stage-table td:nth-child(2){width:10%}
+.schedule-table.leave-stage-table th:nth-child(3),.schedule-table.leave-stage-table td:nth-child(3){width:7%}
+.schedule-table.leave-stage-table th:nth-child(4),.schedule-table.leave-stage-table td:nth-child(4){width:8%}
+.schedule-table.leave-stage-table th:nth-child(5),.schedule-table.leave-stage-table td:nth-child(5){width:11%}
+.schedule-table.leave-stage-table th:nth-child(6),.schedule-table.leave-stage-table td:nth-child(6){width:11%}
+.schedule-table.leave-stage-table th:nth-child(7),.schedule-table.leave-stage-table td:nth-child(7){width:9%}
+.schedule-table.leave-stage-table th:nth-child(8),.schedule-table.leave-stage-table td:nth-child(8){width:6%}
+.schedule-table.leave-stage-table th:nth-child(9),.schedule-table.leave-stage-table td:nth-child(9){width:9%}
+.schedule-table.leave-stage-table th:nth-child(10),.schedule-table.leave-stage-table td:nth-child(10){width:7%}
+.schedule-table.leave-stage-table th:nth-child(11),.schedule-table.leave-stage-table td:nth-child(11){width:7%}
+.schedule-table.leave-stage-table th:nth-child(12),.schedule-table.leave-stage-table td:nth-child(12){width:5%}
+.schedule-table.leave-stage-table th:nth-child(13),.schedule-table.leave-stage-table td:nth-child(13){width:3%}
+.schedule-table.leave-stage-table th,.schedule-table.leave-stage-table td{padding:6px 2px}
