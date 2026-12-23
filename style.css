@@ -1303,3 +1303,4 @@ label[for="leaveTeacherSelect"] {
 .lp-cell{height:54px!important}
 .lp-subj{font-size:9.5pt!important;white-space:nowrap}
 .leave-print-sheet:last-child{page-break-after:auto;break-after:auto}
+.lp-swap-desc{font-size:9.5pt;margin-top:3px;line-height:1.35}

@@ -2222,6 +2222,7 @@ function buildSubPrintHtml(records) {
             <tr><th class="lp-corner">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
             ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="6" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
+            ${list.filter(r=>r.action==='調課').map(r=>`<div class="lp-swap-desc">調課說明：原 ${r.subMonth}/${r.subDay}（星期${r.subWeekday}）第${r.subPeriod}節 ${escText(r.subSubject||'')}／${escText((CN[r.grade]||r.grade)+'年'+r.classNum+'班')}，調至 ${r.month}/${r.day}（星期${r.weekday}）第${r.period}節上課；${escText(leave)} 老師改上原節次 ${escText(r.subject)}。</div>`).join('')}
             <div class="lp-note">代課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
         html += `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copy()}${copy()}</div></div>`;
@@ -2297,9 +2298,9 @@ function buildSwapTeacherPrintHtml(records) {
     const entries = [];
     records.filter(r => r.action === '調課').forEach(r => {
         entries.push({ teacher: r.leaveTeacher, month: r.subMonth, day: r.subDay, weekday: r.subWeekday,
-            period: r.subPeriod, subject: r.subject, grade: r.grade, classNum: r.classNum });
+            period: r.subPeriod, subject: r.subject, grade: r.grade, classNum: r.classNum, fromMonth: r.month, fromDay: r.day, fromWeekday: r.weekday, fromPeriod: r.period, other: r.subTeacher });
         entries.push({ teacher: r.subTeacher, month: r.month, day: r.day, weekday: r.weekday,
-            period: r.period, subject: r.subSubject || r.subject, grade: r.grade, classNum: r.classNum });
+            period: r.period, subject: r.subSubject || r.subject, grade: r.grade, classNum: r.classNum, fromMonth: r.subMonth, fromDay: r.subDay, fromWeekday: r.subWeekday, fromPeriod: r.subPeriod, other: r.leaveTeacher });
     });
     const groups = new Map();
     entries.forEach(e => {
@@ -2333,6 +2334,7 @@ function buildSwapTeacherPrintHtml(records) {
             <tr><th class="lp-corner">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
             ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="6" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
+            ${list.map(e=>`<div class="lp-swap-desc">調課說明：原 ${e.fromMonth}/${e.fromDay}（星期${e.fromWeekday}）第${e.fromPeriod}節 ${escText(e.subject)}／${escText((CN[e.grade]||e.grade)+'年'+e.classNum+'班')}，調至 ${e.month}/${e.day}（星期${e.weekday}）第${e.period}節上課（與 ${escText(e.other)} 老師對調）。</div>`).join('')}
             <div class="lp-note">調課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
         copies.push(copy());
