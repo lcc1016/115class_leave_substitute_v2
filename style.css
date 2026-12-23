@@ -1364,3 +1364,21 @@ label[for="leaveTeacherSelect"] {
 .schedule-table.leave-stage-table th:nth-child(12),.schedule-table.leave-stage-table td:nth-child(12){width:5%}
 .schedule-table.leave-stage-table th:nth-child(13),.schedule-table.leave-stage-table td:nth-child(13){width:3%}
 .schedule-table.leave-stage-table th,.schedule-table.leave-stage-table td{padding:6px 2px}
+
+/* 暫存欄寬修正：輸入框跟欄寬 (2026-12-23) */
+.schedule-table.leave-stage-table{min-width:0!important;width:100%}
+.schedule-table.leave-stage-table input{width:100%!important;min-width:0;box-sizing:border-box}
+.schedule-table.leave-stage-table th:nth-child(1),.schedule-table.leave-stage-table td:nth-child(1){width:8%}
+.schedule-table.leave-stage-table th:nth-child(2),.schedule-table.leave-stage-table td:nth-child(2){width:8%}
+.schedule-table.leave-stage-table th:nth-child(3),.schedule-table.leave-stage-table td:nth-child(3){width:6%}
+.schedule-table.leave-stage-table th:nth-child(4),.schedule-table.leave-stage-table td:nth-child(4){width:7%}
+.schedule-table.leave-stage-table th:nth-child(5),.schedule-table.leave-stage-table td:nth-child(5){width:11%}
+.schedule-table.leave-stage-table th:nth-child(6),.schedule-table.leave-stage-table td:nth-child(6){width:12%}
+.schedule-table.leave-stage-table th:nth-child(7),.schedule-table.leave-stage-table td:nth-child(7){width:8%}
+.schedule-table.leave-stage-table th:nth-child(8),.schedule-table.leave-stage-table td:nth-child(8){width:7%}
+.schedule-table.leave-stage-table th:nth-child(9),.schedule-table.leave-stage-table td:nth-child(9){width:9%}
+.schedule-table.leave-stage-table th:nth-child(10),.schedule-table.leave-stage-table td:nth-child(10){width:7%}
+.schedule-table.leave-stage-table th:nth-child(11),.schedule-table.leave-stage-table td:nth-child(11){width:7%}
+.schedule-table.leave-stage-table th:nth-child(12),.schedule-table.leave-stage-table td:nth-child(12){width:7%}
+.schedule-table.leave-stage-table th:nth-child(13),.schedule-table.leave-stage-table td:nth-child(13){width:3%}
+.schedule-table.leave-stage-table .leave-printed,.schedule-table.leave-stage-table .leave-none{white-space:nowrap}
