@@ -1382,3 +1382,6 @@ label[for="leaveTeacherSelect"] {
 .schedule-table.leave-stage-table th:nth-child(12),.schedule-table.leave-stage-table td:nth-child(12){width:7%}
 .schedule-table.leave-stage-table th:nth-child(13),.schedule-table.leave-stage-table td:nth-child(13){width:3%}
 .schedule-table.leave-stage-table .leave-printed,.schedule-table.leave-stage-table .leave-none{white-space:nowrap}
+
+/* 暫存表固定寬、捲軸保留 (2026-12-23) */
+.schedule-table.leave-stage-table{min-width:1180px!important}
