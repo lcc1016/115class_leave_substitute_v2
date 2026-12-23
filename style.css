@@ -1291,7 +1291,7 @@ label[for="leaveTeacherSelect"] {
 .lp-leave-half{margin-left:auto}
 .lp-table{table-layout:fixed;width:100%}
 .lp-table th:first-child,.lp-period{width:14%}
-.lp-cell{height:36px!important}
+.lp-cell{height:54px!important}
 .lp-class-copy{flex:1}
 .lp-class-name{font-size:15pt;margin-bottom:2px}
 .lp-class-copy .lp-sub-head{font-size:10pt}
@@ -1299,4 +1299,7 @@ label[for="leaveTeacherSelect"] {
 .lp-class-copy .lp-table th{font-size:10pt;height:16px}
 .lp-class-copy .lp-cell{font-size:9pt;line-height:1.25}
 .lp-class-copy .lp-subj{font-size:10pt}
-.lp-cell{height:48px!important}
+.lp-cell{height:54px!important}
+.lp-cell{height:54px!important}
+.lp-subj{font-size:9.5pt!important;white-space:nowrap}
+.leave-print-sheet:last-child{page-break-after:auto;break-after:auto}
