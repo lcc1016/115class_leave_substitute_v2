@@ -1274,3 +1274,6 @@ label[for="leaveTeacherSelect"] {
 .lp-table td:first-child,.lp-table th:first-child{width:8%}
 .lp-table td:nth-child(2){width:11%}
 .lp-table td:first-child,.lp-table th:first-child{width:10%}
+.combo-box{position:absolute;z-index:9999;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);max-height:240px;overflow-y:auto}
+.combo-item{padding:12px 14px;font-size:1.05rem;border-bottom:1px solid #f1f5f9;cursor:pointer}
+.combo-item:active{background:#dbeafe}

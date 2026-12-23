@@ -2531,3 +2531,29 @@ function openImageWindow(imgUrl) {
         `width=${width},height=${height},top=${top},left=${left},resizable=yes,scrollbars=yes,status=no,toolbar=no,menubar=no` 
     ); 
 }
+
+/* 手機自製下拉選單（iOS datalist 不跳出） */
+(function(){
+  let box=null, cur=null;
+  function close(){ if(box){box.remove();box=null;cur=null;} }
+  function open(input){
+    close(); cur=input;
+    const dl=document.getElementById(input.getAttribute('list')); if(!dl) return;
+    const vals=[...dl.options].map(o=>o.value).filter(Boolean);
+    const q=input.value.trim();
+    const list=vals.filter(v=>!q||v.includes(q)).slice(0,60);
+    if(!list.length) return;
+    box=document.createElement('div'); box.className='combo-box';
+    const r=input.getBoundingClientRect();
+    box.style.left=(r.left+window.scrollX)+'px'; box.style.top=(r.bottom+window.scrollY+2)+'px'; box.style.width=r.width+'px';
+    list.forEach(v=>{ const d=document.createElement('div'); d.className='combo-item'; d.textContent=v;
+      d.addEventListener('mousedown',e=>{e.preventDefault(); input.value=v; close();
+        input.dispatchEvent(new Event('input',{bubbles:true})); input.dispatchEvent(new Event('change',{bubbles:true}));});
+      box.appendChild(d); });
+    document.body.appendChild(box);
+  }
+  document.addEventListener('focusin',e=>{ if(e.target.matches&&e.target.matches('input[list]')) open(e.target); });
+  document.addEventListener('input',e=>{ if(e.target===cur) open(e.target); });
+  document.addEventListener('mousedown',e=>{ if(box&&!box.contains(e.target)&&e.target!==cur) close(); });
+  window.addEventListener('scroll',()=>{ if(cur&&box){const r=cur.getBoundingClientRect();box.style.top=(r.bottom+window.scrollY+2)+'px';} },true);
+})();
