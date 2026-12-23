@@ -1277,3 +1277,11 @@ label[for="leaveTeacherSelect"] {
 .combo-box{position:absolute;z-index:9999;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);max-height:240px;overflow-y:auto}
 .combo-item{padding:12px 14px;font-size:1.05rem;border-bottom:1px solid #f1f5f9;cursor:pointer}
 .combo-item:active{background:#dbeafe}
+.swap-conflict{background:#fee2e2!important}
+.lp-leave-page{page:landscape}
+.lp-leave-half{width:49%}
+.lp-leave-half .lp-title{font-size:13pt;margin-bottom:2px}
+.lp-leave-half .lp-teacher{font-size:10pt;margin-bottom:2px}
+.lp-leave-half .lp-table th{font-size:10pt;height:16px}
+.lp-leave-half .lp-cell{height:34px;font-size:9pt;line-height:1.25}
+.lp-leave-half .lp-subj{font-size:10pt}

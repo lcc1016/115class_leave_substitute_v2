@@ -1712,8 +1712,13 @@ function renderSwapPanel(row, teacher, date) {
             for (let day = 1; day <= 5; day++) {
                 const lesson = classLessonAt(cls, day, period);
                 const isSource = day === swapSource.day && period === swapSource.period;
+                const tRow = scheduleData.find(r => r.teachername === teacher);
+                const oRow = lesson ? scheduleData.find(r => r.teachername === lesson.teacher) : null;
+                const conflict = lesson && !isSource && ((tRow && (tRow[`s${day}${period}`] || '').trim()) ||
+                    (oRow && (oRow[`s${swapSource.day}${swapSource.period}`] || '').trim() &&
+                     (oRow[`c${swapSource.day}${swapSource.period}`] || '').trim() !== cls));
                 html += lesson && !isSource
-                    ? `<td class="swap-cell" onclick="confirmSwap(${day},${period})"><div class="cell-subject">${escText(lesson.subject)}</div><div class="leave-class">${escText(lesson.teacher)}</div></td>`
+                    ? `<td class="swap-cell${conflict ? ' swap-conflict' : ''}" title="${conflict ? '衝堂' : ''}" onclick="confirmSwap(${day},${period})"><div class="cell-subject">${escText(lesson.subject)}</div><div class="leave-class">${escText(lesson.teacher)}</div></td>`
                     : `<td class="leave-none">${isSource ? '原課程' : '—'}</td>`;
             }
             html += '</tr>';
@@ -2155,7 +2160,7 @@ function buildLeavePrintHtml(records) {
         };
         const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
-        html += `<div class="leave-print-sheet">
+        html += `<div class="leave-print-sheet lp-leave-page"><div class="lp-leave-half">
             <div class="lp-title">嘉義縣立民雄國民中學 ${schoolYear} 學年度${sem}排代單</div>
             <div class="lp-teacher">教師：${escText(teacher)}　${escText(leaveType)}—(自 ${first.getMonth() + 1} 月 ${first.getDate()} 日至 ${last.getMonth() + 1} 月 ${last.getDate()} 日止)</div>
             <table class="lp-table"><thead>
@@ -2166,7 +2171,7 @@ function buildLeavePrintHtml(records) {
             ${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
             ${acting ? `<div class="lp-acting">代導：${escText(acting)}</div>` : ''}
-        </div>`;
+        </div></div>`;
     });
     return html;
 }
@@ -2203,7 +2208,7 @@ function buildSubPrintHtml(records) {
         const cell = (dow, period) => {
             const r = list.find(x => '一二三四五'[dow] === x.weekday && String(x.period) === String(period));
             if (!r) return '';
-            return `<div class="lp-subj">${escText(r.subject)}</div><div><strong>${escText((CN[r.grade] || r.grade) + '年' + r.classNum + '班')}</strong></div>` + (r.fee ? `<div>（${escText(r.fee)}）</div>` : '');
+            return `<div class="lp-subj">${escText(r.subject)}</div><div><strong>${escText((CN[r.grade] || r.grade) + '年' + r.classNum + '班')}</strong></div>`;
         };
         const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
@@ -2555,5 +2560,5 @@ function openImageWindow(imgUrl) {
   document.addEventListener('focusin',e=>{ if(e.target.matches&&e.target.matches('input[list]')) open(e.target); });
   document.addEventListener('input',e=>{ if(e.target===cur) open(e.target); });
   document.addEventListener('mousedown',e=>{ if(box&&!box.contains(e.target)&&e.target!==cur) close(); });
-  window.addEventListener('scroll',()=>{ if(cur&&box){const r=cur.getBoundingClientRect();box.style.top=(r.bottom+window.scrollY+2)+'px';} },true);
+  if(window.addEventListener) window.addEventListener('scroll',()=>{ if(cur&&box){const r=cur.getBoundingClientRect();box.style.top=(r.bottom+window.scrollY+2)+'px';} },true);
 })();
