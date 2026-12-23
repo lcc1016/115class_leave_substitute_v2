@@ -2222,7 +2222,6 @@ function buildSubPrintHtml(records) {
             <tr><th class="lp-corner">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
             ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="6" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
-            ${list.filter(r=>r.action==='調課').map(r=>`<div class="lp-swap-desc">調課說明：原 ${r.subMonth}/${r.subDay}（星期${r.subWeekday}）第${r.subPeriod}節 ${escText(r.subSubject||'')}／${escText((CN[r.grade]||r.grade)+'年'+r.classNum+'班')}，調至 ${r.month}/${r.day}（星期${r.weekday}）第${r.period}節上課；${escText(leave)} 老師改上原節次 ${escText(r.subject)}。</div>`).join('')}
             <div class="lp-note">代課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
         html += `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copy()}${copy()}</div></div>`;
@@ -2286,7 +2285,7 @@ function buildSwapPrintHtml(records) {
     });
     return html;
 }
-function buildSwapTeacherPrintHtml(records) {
+function buildSwapTeacherPrintHtml(records, who) {
     const CN = { '7': '七', '8': '八', '9': '九' };
     const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
@@ -2297,10 +2296,18 @@ function buildSwapTeacherPrintHtml(records) {
     // 每位老師一張：請假教師在目標節次上原科目；對方教師在原節次上其科目
     const entries = [];
     records.filter(r => r.action === '調課').forEach(r => {
-        entries.push({ teacher: r.leaveTeacher, month: r.subMonth, day: r.subDay, weekday: r.subWeekday,
-            period: r.subPeriod, subject: r.subject, grade: r.grade, classNum: r.classNum, fromMonth: r.month, fromDay: r.day, fromWeekday: r.weekday, fromPeriod: r.period, other: r.subTeacher });
-        entries.push({ teacher: r.subTeacher, month: r.month, day: r.day, weekday: r.weekday,
-            period: r.period, subject: r.subSubject || r.subject, grade: r.grade, classNum: r.classNum, fromMonth: r.subMonth, fromDay: r.subDay, fromWeekday: r.subWeekday, fromPeriod: r.subPeriod, other: r.leaveTeacher });
+        const cls = (CN[r.grade] || r.grade) + '年' + r.classNum + '班';
+        if (who === 'leave') {
+            entries.push({ teacher: r.leaveTeacher, month: r.subMonth, day: r.subDay, weekday: r.subWeekday,
+                period: r.subPeriod, subject: r.subject, label: cls });
+            entries.push({ teacher: r.leaveTeacher, month: r.month, day: r.day, weekday: r.weekday,
+                period: r.period, subject: r.subSubject || r.subject, label: r.subTeacher });
+        } else {
+            entries.push({ teacher: r.subTeacher, month: r.month, day: r.day, weekday: r.weekday,
+                period: r.period, subject: r.subSubject || r.subject, label: cls });
+            entries.push({ teacher: r.subTeacher, month: r.subMonth, day: r.subDay, weekday: r.subWeekday,
+                period: r.subPeriod, subject: r.subject, label: r.leaveTeacher });
+        }
     });
     const groups = new Map();
     entries.forEach(e => {
@@ -2322,7 +2329,7 @@ function buildSwapTeacherPrintHtml(records) {
         const cell = (dow, period) => {
             const e = list.find(x => '一二三四五'[dow] === x.weekday && String(x.period) === String(period));
             if (!e) return '';
-            return `<div class="lp-subj">${escText(e.subject)}</div><div><strong>${escText((CN[e.grade] || e.grade) + '年' + e.classNum + '班')}</strong></div>`;
+            return `<div class="lp-subj">${escText(e.subject)}</div><div><strong>${escText(e.label)}</strong></div>`;
         };
         const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
@@ -2334,7 +2341,6 @@ function buildSwapTeacherPrintHtml(records) {
             <tr><th class="lp-corner">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
             ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="6" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
-            ${list.map(e=>`<div class="lp-swap-desc">調課說明：原 ${e.fromMonth}/${e.fromDay}（星期${e.fromWeekday}）第${e.fromPeriod}節 ${escText(e.subject)}／${escText((CN[e.grade]||e.grade)+'年'+e.classNum+'班')}，調至 ${e.month}/${e.day}（星期${e.weekday}）第${e.period}節上課（與 ${escText(e.other)} 老師對調）。</div>`).join('')}
             <div class="lp-note">調課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
         copies.push(copy());
@@ -2350,6 +2356,14 @@ function printSwapSheets() {
     area.innerHTML = buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging);
     leaveStaging.forEach(r => { if (r.action === '調課') r.printed = 1; });
     saveLeaveStaging(); renderLeaveStaging();
+    document.body.classList.add('printing-leave');
+    window.print();
+    setTimeout(() => document.body.classList.remove('printing-leave'), 500);
+}
+function printLeaveSwapSheets() {
+    if (!leaveStaging.some(r => r.action === '調課')) { alert('暫存區目前沒有調課紀錄。'); return; }
+    const area = document.getElementById('leavePrintArea');
+    area.innerHTML = buildSwapTeacherPrintHtml(leaveStaging, 'leave');
     document.body.classList.add('printing-leave');
     window.print();
     setTimeout(() => document.body.classList.remove('printing-leave'), 500);
