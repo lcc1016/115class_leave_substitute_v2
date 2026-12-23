@@ -217,11 +217,15 @@
                         <span id="leaveStagingTitle">暫存排代紀錄（0 筆）</span>
                         <span class="leave-staging-btns">
                             <button class="btn btn-secondary" onclick="addNewLeaveRecord()">＋ 新增請假記錄</button>
-                            <button class="btn btn-secondary" onclick="printLeaveSheets()">列印排代單</button>
-                            <button class="btn btn-secondary" onclick="printSubSheets()">列印代課單</button>
-                            <button class="btn btn-secondary" onclick="printSwapSheets()">列印調課單</button>
-                            <button class="btn btn-secondary" onclick="printLeaveSwapSheets()">請假調課列印</button>
-                            <button class="btn btn-primary" onclick="finishLeaveArrangement()">排代作業完成</button>
+                            <span class="print-group"><span class="print-group-label">代課列印</span><span class="print-group-btns">
+                                <button class="btn btn-secondary" onclick="printLeaveSheets()">請假排代單</button>
+                                <button class="btn btn-secondary" onclick="printSubSheets()">老師代課單</button>
+                            </span></span>
+                            <span class="print-group"><span class="print-group-label">調課列印</span><span class="print-group-btns">
+                                <button class="btn btn-secondary" onclick="printLeaveSwapSheets()">請假調課單</button>
+                                <button class="btn btn-secondary" onclick="printSwapSheets()">老師調課單</button>
+                            </span></span>
+                            <button class="btn btn-primary" onclick="finishLeaveArrangement()">排調代作業完成</button>
                         </span>
                     </div>
                     <div id="leaveStagingBody" class="table-responsive"></div>
