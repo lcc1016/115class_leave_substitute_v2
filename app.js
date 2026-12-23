@@ -1589,7 +1589,7 @@ function showAvailableTeachers(subject, day, period, className) {
             html += '</div>'; 
         } 
 
-        const otherSectionTitle = (period === 8) ? '該班第八節其他任課空堂教師' : '該班其他科目空堂教師'; 
+        const otherSectionTitle = (period === 8) ? '該班第8節其他任課空堂教師' : '該班其他科目空堂教師'; 
         html += `<div class="sub-group-title mt-3">${otherSectionTitle}：</div>`; 
         if (otherTeachersMap.size === 0) { 
             html += `<p class="no-teacher-msg">無其他科目空堂教師</p>`; 
@@ -2125,8 +2125,8 @@ function buildLeavePrintHtml(records) {
     const CN = { '7': '七', '8': '八', '9': '九' };
     const times = { 0: '07:30/08:10', 1: '08:20/09:05', 2: '09:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
-    const names = { 0: '早修', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
-        5: '第五節', 6: '第六節', 7: '第七節', 8: '第八節' };
+    const names = { 0: '早修', 1: '第1節', 2: '第2節', 3: '第3節', 4: '第4節',
+        5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節' };
     const year = new Date().getFullYear();
     const recDate = r => new Date(year, r.month - 1, r.day);
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
@@ -2171,6 +2171,7 @@ function buildLeavePrintHtml(records) {
             ${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
             ${acting ? `<div class="lp-acting">代導：${escText(acting)}</div>` : ''}
+            <div class="lp-note">排代備註：若有不便之處，請回報教學組，謝謝。</div>
         </div></div>`;
     });
     return html;
@@ -2181,8 +2182,8 @@ function buildSubPrintHtml(records) {
     const CN = { '7': '七', '8': '八', '9': '九' };
     const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
-    const names = { 0: '早修', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
-        5: '第五節', 6: '第六節', 7: '第七節', 8: '第八節' };
+    const names = { 0: '早修', 1: '第1節', 2: '第2節', 3: '第3節', 4: '第4節',
+        5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節' };
     const year = new Date().getFullYear();
     const recDate = r => new Date(year, r.month - 1, r.day);
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
@@ -2231,8 +2232,8 @@ function buildSwapPrintHtml(records) {
     const CN = { '7': '七', '8': '八', '9': '九' };
     const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
-    const names = { 0: '早修', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
-        5: '第五節', 6: '第六節', 7: '第七節', 8: '第八節' };
+    const names = { 0: '早修', 1: '第1節', 2: '第2節', 3: '第3節', 4: '第4節',
+        5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節' };
     const year = new Date().getFullYear();
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
     const groups = new Map();
@@ -2278,6 +2279,7 @@ function buildSwapPrintHtml(records) {
             <tr><th class="lp-corner">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
             ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="6" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
+            <div class="lp-note">調課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
         html += `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copy()}${copy()}</div></div>`;
     });
@@ -2287,8 +2289,8 @@ function buildSwapTeacherPrintHtml(records) {
     const CN = { '7': '七', '8': '八', '9': '九' };
     const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
-    const names = { 0: '早修', 1: '第一節', 2: '第二節', 3: '第三節', 4: '第四節',
-        5: '第五節', 6: '第六節', 7: '第七節', 8: '第八節' };
+    const names = { 0: '早修', 1: '第1節', 2: '第2節', 3: '第3節', 4: '第4節',
+        5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節' };
     const year = new Date().getFullYear();
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
     // 每位老師一張：請假教師在目標節次上原科目；對方教師在原節次上其科目
