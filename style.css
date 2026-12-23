@@ -1308,3 +1308,5 @@ label[for="leaveTeacherSelect"] {
 .print-group{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:0 10px;border-left:2px solid #cbd5e1}
 .print-group-label{font-size:.85rem;font-weight:700;color:#475569}
 .print-group-btns{display:flex;gap:8px}
+.swap-locked{background:#e9d5ff!important}
+.swap-legend-locked{background:#e9d5ff;border-color:#c084fc}
