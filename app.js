@@ -900,7 +900,7 @@ function ensureLeaveAuthUI() {
         overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.55)';
         document.body.appendChild(overlay);
         const card = document.getElementById('leaveAuthCard');
-        card.style.cssText = 'width:min(100%,390px);box-sizing:border-box;background:#fff;border-radius:18px;padding:28px 24px;box-shadow:0 18px 55px rgba(0,0,0,.22)';
+        card.style.cssText = 'position:relative;width:min(100%,390px);box-sizing:border-box;background:#fff;border-radius:18px;padding:28px 24px;box-shadow:0 18px 55px rgba(0,0,0,.22)';
         card.querySelector('h3').style.cssText = 'margin:0 0 8px;color:#0369a1;font-size:1.35rem';
         card.querySelector('p').style.cssText = 'margin:0 0 18px;color:#64748b';
         document.getElementById('leaveAuthError').style.cssText = 'min-height:24px;color:#dc2626;margin-top:8px;font-size:.92rem';
