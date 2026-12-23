@@ -2555,6 +2555,7 @@ function openImageWindow(imgUrl) {
 
 /* 手機自製下拉選單（iOS datalist 不跳出） */
 (function(){
+  if(window.matchMedia && !window.matchMedia('(pointer:coarse)').matches) return;
   let box=null, cur=null;
   function close(){ if(box){box.remove();box=null;cur=null;} }
   function open(input){
