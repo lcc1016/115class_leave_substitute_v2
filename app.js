@@ -1980,7 +1980,8 @@ async function finishLeaveArrangement() {
     if (!code) { alert('請先登入請假排代模組。'); openLeaveAuth(); return; }
     { // 先列印排代單+代課單，T欄帶 1 寫入
         const area = document.getElementById('leavePrintArea');
-        area.innerHTML = buildLeavePrintHtml(leaveStaging) + buildSubPrintHtml(leaveStaging) + buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging);
+        const subRecs = leaveStaging.filter(r => r.action !== '調課');
+        area.innerHTML = buildLeavePrintHtml(subRecs) + buildSubPrintHtml(subRecs) + buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging);
         leaveStaging.forEach(r => { r.printed = 1; });
         saveLeaveStaging(); renderLeaveStaging();
         document.body.classList.add('printing-leave');
@@ -2369,10 +2370,11 @@ function printLeaveSwapSheets() {
     setTimeout(() => document.body.classList.remove('printing-leave'), 500);
 }
 function printSubSheets() {
-    if (!leaveStaging.length) { alert('暫存區目前沒有紀錄，請先點選代課教師。'); return; }
+    const recs = leaveStaging.filter(r => r.action !== '調課');
+    if (!recs.length) { alert('暫存區目前沒有代課紀錄（調課請從調課列印區列印）。'); return; }
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildSubPrintHtml(leaveStaging);
-    leaveStaging.forEach(r => { r.printed = 1; });
+    area.innerHTML = buildSubPrintHtml(recs);
+    recs.forEach(r => { r.printed = 1; });
     saveLeaveStaging(); renderLeaveStaging();
     document.body.classList.add('printing-leave');
     window.print();
@@ -2396,10 +2398,11 @@ function shrinkEmptyPrint(area){
   });
 }
 function printLeaveSheets() {
-    if (!leaveStaging.length) { alert('暫存區目前沒有紀錄，請先點選代課教師。'); return; }
+    const recs = leaveStaging.filter(r => r.action !== '調課');
+    if (!recs.length) { alert('暫存區目前沒有代課紀錄（調課請從調課列印區列印）。'); return; }
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildLeavePrintHtml(leaveStaging);
-    leaveStaging.forEach(r => { r.printed = 1; }); // T欄：1=已列印，空白=未列印
+    area.innerHTML = buildLeavePrintHtml(recs);
+    recs.forEach(r => { r.printed = 1; }); // T欄：1=已列印，空白=未列印
     saveLeaveStaging(); renderLeaveStaging();
     document.body.classList.add('printing-leave');
     window.print();
