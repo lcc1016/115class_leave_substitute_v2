@@ -2366,6 +2366,8 @@ function printLeaveSwapSheets() {
     if (!leaveStaging.some(r => r.action === '調課')) { alert('暫存區目前沒有調課紀錄。'); return; }
     const area = document.getElementById('leavePrintArea');
     area.innerHTML = buildSwapTeacherPrintHtml(leaveStaging, 'leave');
+    leaveStaging.forEach(r => { if (r.action === '調課') r.printed = 1; });
+    saveLeaveStaging(); renderLeaveStaging();
     document.body.classList.add('printing-leave');
     window.print();
     setTimeout(() => document.body.classList.remove('printing-leave'), 500);
@@ -2604,3 +2606,15 @@ function openImageWindow(imgUrl) {
   document.addEventListener('mousedown',e=>{ if(box&&!box.contains(e.target)&&e.target!==cur) close(); });
   if(window.addEventListener) window.addEventListener('scroll',()=>{ if(cur&&box){const r=cur.getBoundingClientRect();box.style.top=(r.bottom+window.scrollY+2)+'px';} },true);
 })();
+
+function printAllSheets() {
+    if (!leaveStaging.length) { alert('暫存區目前沒有紀錄。'); return; }
+    const subRecs = leaveStaging.filter(r => r.action !== '調課');
+    const area = document.getElementById('leavePrintArea');
+    area.innerHTML = buildLeavePrintHtml(subRecs) + buildSubPrintHtml(subRecs) + buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging, 'leave');
+    leaveStaging.forEach(r => { r.printed = 1; });
+    saveLeaveStaging(); renderLeaveStaging();
+    document.body.classList.add('printing-leave');
+    window.print();
+    setTimeout(() => document.body.classList.remove('printing-leave'), 500);
+}
