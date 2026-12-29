@@ -2903,7 +2903,7 @@ function calcFeePreview() {
         return cell ? cell.source : '';
     };
     const basicOnly = r => { const s = cellSourceOf(r); return !s || s === '基本'; };
-    agg('公假代課費', r => r.action !== '調課' && (r.leaveType === '公假' || /專長課停練/.test(r.leaveType || '')) && r.fee !== '自費' && Number(r.period) !== 8 && basicOnly(r), r => r.subTeacher,
+    agg('公假代課費', r => r.action !== '調課' && ((r.leaveType === '公假' && basicOnly(r)) || /專長課停練/.test(r.leaveType || '')) && r.fee !== '自費' && Number(r.period) !== 8, r => r.subTeacher,
         (r, e) => { e.reasons.push(`${r.month}/${r.day}代${r.leaveTeacher}1節`); return 1; });
     agg('偒病假代課費', r => r.action !== '調課' && sickTypes.includes(r.leaveType) && r.fee !== '自費' && Number(r.period) !== 8 && basicOnly(r), r => r.subTeacher,
         (r, e) => { e.reasons.push(`${r.month}/${r.day}代${r.leaveTeacher}1節`); return 1; });
