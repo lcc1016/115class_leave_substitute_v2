@@ -2846,6 +2846,7 @@ function calcFeePreview() {
     FEE_SHEETS.filter(s => s.type === '兼課').forEach(s => {
         const source = s.source || s.key;
         feeState.funding.teachers.forEach(t => {
+            if (/兼任教師\((音樂|舞蹈|視覺藝術)\)/.test(t.role || '')) return; // 音樂班/舞蹈班教練走其他經費
             const cells = t.cells.filter(c => c.source === source);
             if (!cells.length) return;
             const monthly = cells.reduce((sum, c) => sum + weekdayCount[c.weekday % 7], 0);
@@ -2856,6 +2857,26 @@ function calcFeePreview() {
                 title: info(t.name).title || t.role || '', weekly: cells.length,
                 monthly, add: 0, deduct, rate: s.rate });
         });
+    });
+    // 代課（增）：依被代課那節的經費來源歸表
+    const sourceToSheet = {};
+    FEE_SHEETS.filter(s => s.type === '兼課').forEach(s => { sourceToSheet[s.source || s.key] = s; });
+    feeState.records.filter(r => r.action !== '調課' && r.subTeacher).forEach(r => {
+        const leave = feeState.funding.teachers.find(t => t.name === r.leaveTeacher);
+        if (!leave) return;
+        const cell = leave.cells.find(c => c.weekday === '一二三四五'.indexOf(r.weekday) + 1 &&
+            Number(c.period) === Number(r.period));
+        if (!cell) return;
+        const sheetDef = sourceToSheet[cell.source];
+        if (!sheetDef) return;
+        let row = sheets[sheetDef.key].rows.find(x => x.name === r.subTeacher);
+        if (!row) {
+            row = { name: r.subTeacher, code: info(r.subTeacher).code || '',
+                title: info(r.subTeacher).title || '', weekly: 0, monthly: 0,
+                add: 0, deduct: 0, rate: sheetDef.rate };
+            sheets[sheetDef.key].rows.push(row);
+        }
+        row.add = (row.add || 0) + 1;
     });
     // 代課類：資料庫紀錄
     const sickTypes = ['病假','長病假','婚假','喪假','產/陪產假','身心調適假','生理假'];
