@@ -2070,19 +2070,19 @@ function startReassign(i) {
           <div><div class="reassign-col-title">其他教師</div><div class="leave-tags">${others.map(([n]) => tag(n, 'tag-other')).join('') || '<span class="leave-none">無</span>'}</div></div>
           <div><div class="reassign-col-title">手動輸入</div>
             <input type="text" id="reassignManual" class="form-control" placeholder="臨時教師姓名" list="leaveAllTeachersOptions">
-            <button class="btn btn-secondary btn-sm" onclick="confirmReassign(${i},document.getElementById('reassignManual').value.trim())">確定</button></div>
+            <button class="btn btn-secondary btn-sm" onclick="confirmReassign(${i},document.getElementById('reassignManual').value.trim())">確定</button>
+            <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="confirmReassign(${i},'')">無人代課（空白）</button></div>
         </div>`;
 }
 async function confirmReassign(i, newSub) {
     const r = reassignRecords[i];
-    if (!newSub) { alert('請先點選或輸入新代課教師。'); return; }
-    if (!confirm(`退單重排確認：\n${r.month}/${r.day}(${r.weekday}) 第${r.period}節 ${r.grade}年${r.classNum}班 ${r.subject}\n原代課 ${r.subTeacher} → 新代課 ${newSub}\n\n將列印新排代單與代課單、更新資料庫、寄取消/異動通知。確定執行？`)) return;
+    if (!confirm(`退單重排確認：\n${r.month}/${r.day}(${r.weekday}) 第${r.period}節 ${r.grade}年${r.classNum}班 ${r.subject}\n原代課 ${r.subTeacher} → 新代課 ${newSub || '（空白，無人代課）'}\n\n將列印新排代單${newSub ? '與代課單' : ''}、更新資料庫、寄取消/異動通知。確定執行？`)) return;
     const rec = { leaveTeacher: r.leaveTeacher, month: Number(r.month), day: Number(r.day), weekday: r.weekday,
         grade: String(r.grade), classNum: String(r.classNum), period: Number(r.period), subject: r.subject,
         action: r.action, leaveType: r.leaveType, fee: r.fee, subTeacher: newSub, tutor: r.tutor,
         actingTutor: r.actingTutor || '', printed: 1 };
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildLeavePrintHtml([rec]) + buildSubPrintHtml([rec]);
+    area.innerHTML = buildLeavePrintHtml([rec]) + (newSub ? buildSubPrintHtml([rec]) : '');
     document.body.classList.add('printing-leave');
     window.print();
     setTimeout(() => document.body.classList.remove('printing-leave'), 500);
