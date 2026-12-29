@@ -964,6 +964,7 @@ function updateLeaveOfficerBadge() {
         panel.insertBefore(bar, panel.firstChild);
     }
     bar.innerHTML = `<span style="display:inline-flex;padding:8px 13px;border-radius:999px;color:#075985;background:#e0f2fe;font-weight:700;">排代操作人員：${escText(currentLeaveOfficer || '尚未登入')}</span>
+        <button class="btn btn-primary" style="padding:12px 28px;font-size:1.1rem" onclick="openFeeCalc()">兼代課費用計算</button>
         <button class="btn btn-secondary btn-sm" onclick="changeLeaveCode()">🔑 更改密碼</button>`;
 }
 async function changeLeaveCode() {
@@ -2720,5 +2721,204 @@ async function exportMonthPdf(who) {
         document.body.classList.add('printing-leave');
         window.print();
         setTimeout(() => document.body.classList.remove('printing-leave'), 500);
+    } catch (err) { alert('匯出失敗：' + err.message); }
+}
+
+/* ══ 兼代課費用計算（2026-12-29，範本試算表方式）══ */
+let feeState = { label: '', excluded: new Set(), funding: null, info: null, records: [], preview: null };
+const FEE_SHEETS = [
+    { key: '課稅及代課費', type: '兼課', rate: 455 },
+    { key: '人事費', type: '兼課', rate: 455 },
+    { key: '圖推', type: '兼課', rate: 455 },
+    { key: '張丁和', type: '兼課', rate: 378 },
+    { key: '公假代課費', type: '代課', rate: 455 },
+    { key: '偒病假代課費', type: '代課', rate: 455 },
+    { key: '代導費', type: '代課', rate: 455 },
+    { key: '本土語文直播', type: '兼課', rate: 455, source: '本土語文客語直播' },
+    { key: '手語直播', type: '兼課', rate: 455 },
+    { key: '原住民語直播', type: '兼課', rate: 455 }
+];
+async function openFeeCalc() {
+    let modal = document.getElementById('feeModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'feeModal';
+        modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;overflow:auto;padding:24px;';
+        modal.innerHTML = `<div style="max-width:1080px;margin:auto;background:#fff;border-radius:14px;padding:20px">
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+              <b style="font-size:1.25rem;color:#075985">兼代課費用計算</b>
+              <label style="font-weight:700">費用月份 <select id="feeMonth" class="form-control" style="width:140px;display:inline-block"></select></label>
+              <button class="btn btn-secondary" onclick="loadFeeMonth()">載入該月資料</button>
+              <span style="margin-left:auto;font-size:1.3rem;cursor:pointer" onclick="document.getElementById('feeModal').style.display='none'">✕</span>
+            </div>
+            <div id="feeBody" style="margin-top:14px;color:#475569">載入中…</div>
+          </div>`;
+        document.body.appendChild(modal);
+        const sel = modal.querySelector('#feeMonth');
+        const now = new Date();
+        const roc = now.getFullYear() - 1911;
+        const sy = now.getMonth() + 1 >= 8 ? roc : roc - 1;
+        [9,10,11,12,1,2,3,4,5,6,7,8].forEach(m => {
+            const o = document.createElement('option');
+            o.value = sy + '-' + m; o.textContent = sy + '-' + m;
+            if (m === now.getMonth() + 1) o.selected = true;
+            sel.appendChild(o);
+        });
+    }
+    modal.style.display = 'block';
+    await loadFeeMonth();
+}
+async function loadFeeMonth() {
+    const label = document.getElementById('feeMonth').value;
+    const body = document.getElementById('feeBody');
+    body.textContent = '載入中…';
+    try {
+        if (!feeState.funding) {
+            feeState.funding = await (await fetch('./funding_11501.json')).json();
+            feeState.info = await (await fetch('./teacher_info.json')).json();
+        }
+        const month = Number(label.split('-')[1]);
+        const [settings, exported] = await Promise.all([
+            leaveApiPost({ action: 'feeGetSettings', label }),
+            leaveApiPost({ action: 'exportMonth', month })
+        ]);
+        if (!settings.success) throw new Error(settings.message);
+        if (!exported.success) throw new Error(exported.message);
+        feeState.label = label;
+        feeState.excluded = new Set(settings.excludedDates || []);
+        feeState.records = exported.records;
+        feeState.preview = null;
+        renderFeeCalendar();
+    } catch (err) { body.textContent = '❌ ' + err.message; }
+}
+function feeMonthDates() {
+    const [sy, m] = feeState.label.split('-').map(Number);
+    const year = sy + 1911 + (m >= 8 ? 0 : 1);
+    const days = new Date(year, m, 0).getDate();
+    return { year, month: m, days };
+}
+function renderFeeCalendar() {
+    const { year, month, days } = feeMonthDates();
+    const first = new Date(year, month - 1, 1);
+    const offset = (first.getDay() + 6) % 7;
+    let cells = '<td></td>'.repeat(offset);
+    for (let d = 1; d <= days; d++) {
+        const off = feeState.excluded.has(d);
+        cells += `<td onclick="toggleFeeDate(${d})" style="cursor:pointer;${off ? 'background:#fee2e2;color:#b91c1c;text-decoration:line-through;font-weight:700' : ''}">${d}</td>`;
+        if ((offset + d) % 7 === 0 && d < days) cells += '</tr><tr>';
+    }
+    document.getElementById('feeBody').innerHTML = `
+        <p>點選日期設定<b style="color:#b91c1c">不計算兼代課費</b>的日期（放假、段考停課等），再按一次取消。
+        已設定：${[...feeState.excluded].sort((a,b)=>a-b).map(d => month + '/' + d).join('、') || '無'}；
+        該月調代課紀錄 ${feeState.records.length} 筆。</p>
+        <table style="border-collapse:collapse;width:100%;text-align:center">
+          <tr>${['一','二','三','四','五','六','日'].map(w => `<th style="border:1px solid #e2e8f0;padding:10px">${w}</th>`).join('')}</tr>
+          <tr>${cells}</tr></table>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:16px">
+          <button class="btn btn-secondary" style="padding:16px;display:block;text-align:center" onclick="saveFeeSettings()">儲存不計費日期</button>
+          <button class="btn btn-primary" style="padding:16px;display:block;text-align:center" onclick="calcFeePreview()">計算並預覽</button>
+          <button class="btn btn-primary" style="padding:16px;display:block;text-align:center" onclick="exportFeeExcel()">匯出印領清冊 EXCEL</button>
+        </div>
+        <div id="feePreview" style="margin-top:16px"></div>`;
+}
+function toggleFeeDate(d) {
+    feeState.excluded.has(d) ? feeState.excluded.delete(d) : feeState.excluded.add(d);
+    renderFeeCalendar();
+}
+async function saveFeeSettings() {
+    try {
+        const r = await leaveApiPost({ action: 'feeSaveSettings', label: feeState.label,
+            excludedDates: [...feeState.excluded].sort((a, b) => a - b) });
+        alert(r.success ? '不計費日期已儲存。' : '❌ ' + r.message);
+    } catch (err) { alert('❌ ' + err.message); }
+}
+function calcFeePreview() {
+    const { year, month, days } = feeMonthDates();
+    const weekdayCount = [0,0,0,0,0,0,0];
+    for (let d = 1; d <= days; d++) {
+        if (feeState.excluded.has(d)) continue;
+        weekdayCount[new Date(year, month - 1, d).getDay()]++;
+    }
+    const info = n => feeState.info[n] || {};
+    const sheets = {};
+    FEE_SHEETS.forEach(s => { sheets[s.key] = { type: s.type, rows: [] }; });
+    // 兼課類：JSON 定位
+    FEE_SHEETS.filter(s => s.type === '兼課').forEach(s => {
+        const source = s.source || s.key;
+        feeState.funding.teachers.forEach(t => {
+            const cells = t.cells.filter(c => c.source === source);
+            if (!cells.length) return;
+            const monthly = cells.reduce((sum, c) => sum + weekdayCount[c.weekday % 7], 0);
+            // 請假扣：該老師該來源節次在當月請假紀錄
+            const deduct = feeState.records.filter(r => r.leaveTeacher === t.name &&
+                cells.some(c => c.weekday === '一二三四五'.indexOf(r.weekday) + 1 && Number(c.period) === Number(r.period))).length;
+            sheets[s.key].rows.push({ name: t.name, code: info(t.name).code || '',
+                title: info(t.name).title || t.role || '', weekly: cells.length,
+                monthly, add: 0, deduct, rate: s.rate });
+        });
+    });
+    // 代課類：資料庫紀錄
+    const sickTypes = ['病假','長病假','婚假','喪假','產/陪產假','身心調適假','生理假'];
+    const agg = (key, filter, nameOf, reasonOf) => {
+        const map = new Map();
+        feeState.records.filter(filter).forEach(r => {
+            const name = nameOf(r);
+            if (!name) return;
+            if (!map.has(name)) map.set(name, { name, code: info(name).code || '', periods: 0, reasons: [], rate: 455 });
+            const e = map.get(name);
+            e.periods += reasonOf(r, e);
+        });
+        sheets[key].rows = [...map.values()].map(e => ({ ...e, reason: e.reasons.join('；') }));
+    };
+    agg('公假代課費', r => r.action !== '調課' && r.leaveType === '公假', r => r.subTeacher,
+        (r, e) => { e.reasons.push(`${r.month}/${r.day}代${r.leaveTeacher}1節`); return 1; });
+    agg('偒病假代課費', r => r.action !== '調課' && sickTypes.includes(r.leaveType), r => r.subTeacher,
+        (r, e) => { e.reasons.push(`${r.month}/${r.day}代${r.leaveTeacher}1節`); return 1; });
+    const tutorDays = new Set();
+    agg('代導費', r => r.actingTutor, r => r.actingTutor, (r, e) => {
+        const k = r.actingTutor + '|' + r.month + '/' + r.day;
+        if (tutorDays.has(k)) return 0;
+        tutorDays.add(k);
+        e.reasons.push(`${r.month}/${r.day}代${r.leaveTeacher}導師1天`);
+        return 1;
+    });
+    feeState.preview = sheets;
+    const mismatch = feeState.funding.teachers.filter(t => {
+        const plan = Object.entries(t.weeklyCounts).reduce((sum, [k, v]) =>
+            sum + (['基本','人事費','課稅及代課費','不須支付','第8節'].includes(k) ? 0 : v), 0);
+        return (t.weeklyCounts['人事費'] || 0) !== t.target['人事費'] ||
+               (t.weeklyCounts['課稅及代課費'] || 0) !== t.target['課稅及代課費'] ||
+               plan !== t.target['計畫類'];
+    }).map(t => t.name);
+    document.getElementById('feePreview').innerHTML =
+        (mismatch.length ? `<p style="color:#b45309">⚠ 定位標記與目標不一致 ${mismatch.length} 位（照標記計算）：${mismatch.join('、')}</p>` : '') +
+        FEE_SHEETS.map(s => {
+            const rows = sheets[s.key].rows;
+            const total = rows.reduce((sum, r) => sum + (s.type === '代課' ? r.periods : r.monthly + (r.add||0) - (r.deduct||0)) * r.rate, 0);
+            return `<details ${rows.length ? '' : ''} style="margin:8px 0;border:1px solid #e2e8f0;border-radius:10px;padding:10px">
+              <summary style="cursor:pointer;font-weight:700">${feeState.label.replace('-','.')} ${s.key}：${rows.length} 人，鐘點費合計約 ${total.toLocaleString()} 元</summary>
+              <div style="overflow:auto;max-height:320px;margin-top:8px"><table class="leave-stage-table"><thead><tr>
+              ${s.type === '代課' ? '<th>代課教師</th><th>節數</th><th>原因</th>' : '<th>姓名</th><th>每週</th><th>當月</th><th>代課增</th><th>請假扣</th>'}
+              </tr></thead><tbody>
+              ${rows.map((r, i) => s.type === '代課'
+                ? `<tr><td>${escText(r.name)}</td><td>${r.periods}</td><td style="text-align:left">${escText(r.reason)}</td></tr>`
+                : `<tr><td>${escText(r.name)}</td><td>${r.weekly}</td><td>${r.monthly}</td>
+                   <td><input type="number" min="0" value="${r.add}" style="width:64px" onchange="feeState.preview['${s.key}'].rows[${i}].add=Number(this.value)||0"></td>
+                   <td><input type="number" min="0" value="${r.deduct}" style="width:64px" onchange="feeState.preview['${s.key}'].rows[${i}].deduct=Number(this.value)||0"></td></tr>`).join('')}
+              </tbody></table></div></details>`;
+        }).join('');
+}
+async function exportFeeExcel() {
+    if (!feeState.preview) calcFeePreview();
+    try {
+        const r = await leaveApiPost({ action: 'feeExport', label: feeState.label, sheets: feeState.preview });
+        if (!r.success) { alert('❌ ' + r.message); return; }
+        const bytes = Uint8Array.from(atob(r.base64), c => c.charCodeAt(0));
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([bytes],
+            { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        a.download = r.fileName;
+        a.click();
+        URL.revokeObjectURL(a.href);
     } catch (err) { alert('匯出失敗：' + err.message); }
 }
