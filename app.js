@@ -1729,14 +1729,14 @@ function renderSwapPanel(row, teacher, date) {
     <table class="schedule-table leave-table swap-table"><thead><tr><th>節次</th>` +
         [1,2,3,4,5].map(day => `<th>星期${'一二三四五'[day-1]}<br>${dateOf(day).getMonth()+1}/${dateOf(day).getDate()}</th>`).join('') +
         `</tr></thead><tbody>`;
-    for (let period = 1; period <= 8; period++) {
-        html += `<tr><td class="td-period">第${period}節</td>`;
+    for (const period of [0, 1, 2, 3, 4, 'n', 5, 6, 7, 8]) {
+        html += `<tr><td class="td-period">${period === 0 ? '早修' : period === 'n' ? '午休' : '第' + period + '節'}</td>`;
         for (let day = 1; day <= 5; day++) {
             const subj = (row[`s${day}${period}`] || '').trim();
             const cls = (row[`c${day}${period}`] || '').trim();
             const sel = swapSource && swapSource.day === day && swapSource.period === period;
             html += subj
-                ? `<td class="swap-cell${sel ? ' swap-selected' : ''}" onclick="selectSwapSource(${day},${period},'${escJsParam(subj)}','${escJsParam(cls)}')"><div class="cell-subject">${escText(subj)}</div><div class="leave-class">${escText(cls)}</div></td>`
+                ? `<td class="swap-cell${sel ? ' swap-selected' : ''}" onclick="selectSwapSource(${day},'${period}','${escJsParam(subj)}','${escJsParam(cls)}')"><div class="cell-subject">${escText(subj)}</div><div class="leave-class">${escText(cls)}</div></td>`
                 : `<td class="leave-none">—</td>`;
         }
         html += '</tr>';
@@ -1748,8 +1748,8 @@ function renderSwapPanel(row, teacher, date) {
         <table class="schedule-table leave-table swap-table"><thead><tr><th>節次</th>` +
             [1,2,3,4,5].map(day => `<th>星期${'一二三四五'[day-1]}<br>${dateOf(day).getMonth()+1}/${dateOf(day).getDate()}</th>`).join('') +
             `</tr></thead><tbody>`;
-        for (let period = 1; period <= 8; period++) {
-            html += `<tr><td class="td-period">第${period}節</td>`;
+        for (const period of [0, 1, 2, 3, 4, 'n', 5, 6, 7, 8]) {
+            html += `<tr><td class="td-period">${period === 0 ? '早修' : period === 'n' ? '午休' : '第' + period + '節'}</td>`;
             for (let day = 1; day <= 5; day++) {
                 const lesson = classLessonAt(cls, day, period);
                 const isSource = day === swapSource.day && period === swapSource.period;
@@ -1760,7 +1760,7 @@ function renderSwapPanel(row, teacher, date) {
                      (oRow[`c${swapSource.day}${swapSource.period}`] || '').trim() !== cls));
                 const locked = lesson && isSubjectLocked(cls, lesson.subject, period);
                 html += lesson && !isSource
-                    ? `<td class="swap-cell${conflict ? ' swap-conflict' : locked ? ' swap-locked' : ''}" title="${conflict ? '衝堂' : ''}${locked ? ' 綁課' : ''}" onclick="confirmSwap(${day},${period})"><div class="cell-subject">${locked ? '🔒 ' : ''}${escText(lesson.subject)}</div><div class="leave-class">${escText(lesson.teacher)}</div></td>`
+                    ? `<td class="swap-cell${conflict ? ' swap-conflict' : locked ? ' swap-locked' : ''}" title="${conflict ? '衝堂' : ''}${locked ? ' 綁課' : ''}" onclick="confirmSwap(${day},'${period}')"><div class="cell-subject">${locked ? '🔒 ' : ''}${escText(lesson.subject)}</div><div class="leave-class">${escText(lesson.teacher)}</div></td>`
                     : `<td class="leave-none">${isSource ? '原課程' : '—'}</td>`;
             }
             html += '</tr>';
@@ -1809,7 +1809,7 @@ function confirmSwap(day, period) {
         period: swapSource.period, subject: swapSource.subj,
         action: '調課', leaveType, fee: '',
         subMonth: tgtDate.getMonth() + 1, subDay: tgtDate.getDate(),
-        subWeekday: '一二三四五'[day - 1], subPeriod: period, subSubject: lesson.subject,
+        subWeekday: '一二三四五'[day - 1], subPeriod: period === 'n' ? '午休' : Number(period), subSubject: lesson.subject,
         subTeacher: lesson.teacher,
         tutor: homeroomData[cls] || '', actingTutor, printed: 0
     };
@@ -1860,7 +1860,7 @@ function renderLeaveSuggestion() {
     if (actionNow === '調課') { renderSwapPanel(row, teacher, date); return; }
     swapSource = null;
     const day = dow;
-    const periods = row[`s${day}0`] ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8];
+    const periods = [...(row[`s${day}0`] ? [0] : []), 1, 2, 3, 4, ...(row[`s${day}n`] ? ['n'] : []), 5, 6, 7, 8];
     const times = (typeof CONFIG !== 'undefined' && CONFIG.PERIOD_TIMES) || {};
 
     const tagBtn = (t, cls, badge, period, subj, clsName) => {
@@ -1881,7 +1881,7 @@ function renderLeaveSuggestion() {
         const subj = (row[`s${day}${period}`] || '').trim();
         const cls = (row[`c${day}${period}`] || '').trim();
         const t = times[period];
-        const periodCell = `<span class="period-num">${period === 0 ? '早修' : '第' + period + '節'}</span>` +
+        const periodCell = `<span class="period-num">${period === 0 ? '早修' : period === 'n' ? '午休' : '第' + period + '節'}</span>` +
             (t ? `<span class="period-time">${escText(t.start)}-${escText(t.end)}</span>` : '');
 
         if (!subj) {
