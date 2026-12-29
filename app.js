@@ -2895,9 +2895,17 @@ function calcFeePreview() {
         });
         sheets[key].rows = [...map.values()].map(e => ({ ...e, reason: e.reasons.join('；') }));
     };
-    agg('公假代課費', r => r.action !== '調課' && r.leaveType === '公假' && r.fee !== '自費' && Number(r.period) !== 8, r => r.subTeacher,
+    const cellSourceOf = r => {
+        const leave = feeState.funding.teachers.find(t => t.name === r.leaveTeacher);
+        if (!leave) return '';
+        const cell = leave.cells.find(c => c.weekday === '一二三四五'.indexOf(r.weekday) + 1 &&
+            Number(c.period) === Number(r.period));
+        return cell ? cell.source : '';
+    };
+    const basicOnly = r => { const s = cellSourceOf(r); return !s || s === '基本'; };
+    agg('公假代課費', r => r.action !== '調課' && (r.leaveType === '公假' || /專長課停練/.test(r.leaveType || '')) && r.fee !== '自費' && Number(r.period) !== 8 && basicOnly(r), r => r.subTeacher,
         (r, e) => { e.reasons.push(`${r.month}/${r.day}代${r.leaveTeacher}1節`); return 1; });
-    agg('偒病假代課費', r => r.action !== '調課' && sickTypes.includes(r.leaveType) && r.fee !== '自費' && Number(r.period) !== 8, r => r.subTeacher,
+    agg('偒病假代課費', r => r.action !== '調課' && sickTypes.includes(r.leaveType) && r.fee !== '自費' && Number(r.period) !== 8 && basicOnly(r), r => r.subTeacher,
         (r, e) => { e.reasons.push(`${r.month}/${r.day}代${r.leaveTeacher}1節`); return 1; });
     const tutorDays = new Set();
     agg('代導費', r => r.actingTutor, r => r.actingTutor, (r, e) => {
