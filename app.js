@@ -2851,7 +2851,7 @@ function calcFeePreview() {
             if (!cells.length) return;
             const monthly = cells.reduce((sum, c) => sum + weekdayCount[c.weekday % 7], 0);
             // 請假扣：該老師該來源節次在當月請假紀錄
-            const deductRecs = feeState.records.filter(r => r.leaveTeacher === t.name &&
+            const deductRecs = feeState.records.filter(r => Number(r.period) !== 8 && r.leaveTeacher === t.name &&
                 cells.some(c => c.weekday === '一二三四五'.indexOf(r.weekday) + 1 && Number(c.period) === Number(r.period)));
             const deduct = deductRecs.length;
             sheets[s.key].rows.push({ name: t.name, code: info(t.name).code || '',
@@ -2863,7 +2863,7 @@ function calcFeePreview() {
     // 代課（增）：依被代課那節的經費來源歸表
     const sourceToSheet = {};
     FEE_SHEETS.filter(s => s.type === '兼課').forEach(s => { sourceToSheet[s.source || s.key] = s; });
-    feeState.records.filter(r => r.action !== '調課' && r.subTeacher && r.fee !== '自費').forEach(r => {
+    feeState.records.filter(r => r.action !== '調課' && r.subTeacher && r.fee !== '自費' && Number(r.period) !== 8).forEach(r => {
         const leave = feeState.funding.teachers.find(t => t.name === r.leaveTeacher);
         if (!leave) return;
         const cell = leave.cells.find(c => c.weekday === '一二三四五'.indexOf(r.weekday) + 1 &&
@@ -2895,9 +2895,9 @@ function calcFeePreview() {
         });
         sheets[key].rows = [...map.values()].map(e => ({ ...e, reason: e.reasons.join('；') }));
     };
-    agg('公假代課費', r => r.action !== '調課' && r.leaveType === '公假' && r.fee !== '自費', r => r.subTeacher,
+    agg('公假代課費', r => r.action !== '調課' && r.leaveType === '公假' && r.fee !== '自費' && Number(r.period) !== 8, r => r.subTeacher,
         (r, e) => { e.reasons.push(`${r.month}/${r.day}代${r.leaveTeacher}1節`); return 1; });
-    agg('偒病假代課費', r => r.action !== '調課' && sickTypes.includes(r.leaveType) && r.fee !== '自費', r => r.subTeacher,
+    agg('偒病假代課費', r => r.action !== '調課' && sickTypes.includes(r.leaveType) && r.fee !== '自費' && Number(r.period) !== 8, r => r.subTeacher,
         (r, e) => { e.reasons.push(`${r.month}/${r.day}代${r.leaveTeacher}1節`); return 1; });
     const tutorDays = new Set();
     agg('代導費', r => r.actingTutor, r => r.actingTutor, (r, e) => {
