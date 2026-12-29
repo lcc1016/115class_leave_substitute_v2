@@ -1,7 +1,7 @@
 {
  "format": "funding-source-location",
  "version": 1,
- "exportedAt": "2026-12-29T00:50:00.072Z",
+ "exportedAt": "2026-12-29T07:20:23.189Z",
  "note": "週課表經費來源定位：供請假排代系統計算代課/兼課鐘點費。公假代課費、傷病假代課費、代導費由排代系統依請假紀錄產出，不在此檔。",
  "sources": [
   "課稅及代課費",
@@ -2737,10 +2737,10 @@
    "role": "712導師",
    "basicHours": 12,
    "shouldTeach": 12,
-   "actualTeach": 15,
+   "actualTeach": 16,
    "target": {
     "人事費": 0,
-    "課稅及代課費": 3,
+    "課稅及代課費": 4,
     "計畫類": 0
    },
    "planNote": "",
@@ -7148,7 +7148,7 @@
    },
    "planNote": "",
    "weeklyCounts": {
-    "基本": 19
+    "基本": 18
    },
    "cells": [
     {
@@ -7280,13 +7280,6 @@
     {
      "weekday": 5,
      "period": 6,
-     "subject": "技藝(抽離)",
-     "class": "技藝班",
-     "source": "基本"
-    },
-    {
-     "weekday": 5,
-     "period": 7,
      "subject": "技藝(抽離)",
      "class": "技藝班",
      "source": "基本"
@@ -7314,7 +7307,7 @@
    },
    "planNote": "",
    "weeklyCounts": {
-    "基本": 19
+    "基本": 18
    },
    "cells": [
     {
@@ -7453,13 +7446,6 @@
     {
      "weekday": 5,
      "period": 6,
-     "subject": "技藝(抽離)",
-     "class": "技藝班",
-     "source": "基本"
-    },
-    {
-     "weekday": 5,
-     "period": 7,
      "subject": "技藝(抽離)",
      "class": "技藝班",
      "source": "基本"
@@ -7487,7 +7473,7 @@
    },
    "planNote": "",
    "weeklyCounts": {
-    "基本": 19
+    "基本": 18
    },
    "cells": [
     {
@@ -7626,13 +7612,6 @@
     {
      "weekday": 5,
      "period": 6,
-     "subject": "技藝(抽離)",
-     "class": "技藝班",
-     "source": "基本"
-    },
-    {
-     "weekday": 5,
-     "period": 7,
      "subject": "技藝(抽離)",
      "class": "技藝班",
      "source": "基本"
@@ -9557,6 +9536,13 @@
    "cells": [
     {
      "weekday": 1,
+     "period": 0,
+     "subject": "國語文8B",
+     "class": "8資源",
+     "source": "課稅及代課費"
+    },
+    {
+     "weekday": 1,
      "period": 1,
      "subject": "國語文",
      "class": "特教班",
@@ -9617,13 +9603,6 @@
      "subject": "國語文",
      "class": "特教班",
      "source": "基本"
-    },
-    {
-     "weekday": 3,
-     "period": 6,
-     "subject": "國語文8B",
-     "class": "8資源",
-     "source": "課稅及代課費"
     },
     {
      "weekday": 3,
@@ -10726,7 +10705,7 @@
    },
    "planNote": "",
    "weeklyCounts": {
-    "基本": 19
+    "基本": 18
    },
    "cells": [
     {
@@ -10851,13 +10830,6 @@
     {
      "weekday": 5,
      "period": 6,
-     "subject": "技藝(抽離)",
-     "class": "技藝班",
-     "source": "基本"
-    },
-    {
-     "weekday": 5,
-     "period": 7,
      "subject": "技藝(抽離)",
      "class": "技藝班",
      "source": "基本"
