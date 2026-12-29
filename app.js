@@ -2639,3 +2639,86 @@ document.addEventListener('keydown', e=>{
     if(l && l.style.display!=='none' && l.style.display!=='') closeLeaveAuth();
     else if(p && p.classList.contains('show')) closePatrolAuth();
 });
+
+/* ══ 月份調代課資料匯出（2026-12-29）══ */
+let exportMonthData = null; // {label, header, rows, records}
+function initExportMonthOptions() {
+    const sel = document.getElementById('exportMonth');
+    if (!sel || sel.options.length) return;
+    const now = new Date();
+    const rocYear = now.getFullYear() - 1911;
+    const schoolYear = now.getMonth() + 1 >= 8 ? rocYear : rocYear - 1;
+    [9,10,11,12,1,2,3,4,5,6,7,8].forEach(m => {
+        const o = document.createElement('option');
+        o.value = schoolYear + '-' + m;
+        o.textContent = schoolYear + '-' + m;
+        if (m === now.getMonth() + 1) o.selected = true;
+        sel.appendChild(o);
+    });
+}
+document.addEventListener('DOMContentLoaded', initExportMonthOptions);
+async function fetchExportMonth() {
+    initExportMonthOptions();
+    const label = document.getElementById('exportMonth').value;
+    const month = Number(label.split('-')[1]);
+    const result = await leaveApiPost({ action: 'exportMonth', month });
+    if (!result.success) throw new Error(result.message || '查詢失敗');
+    exportMonthData = { label, header: result.header, rows: result.rows, records: result.records };
+    return exportMonthData;
+}
+async function queryExportMonth() {
+    const info = document.getElementById('exportMonthInfo');
+    info.textContent = '查詢中…';
+    try {
+        const d = await fetchExportMonth();
+        const sub = d.records.filter(r => r.action !== '調課').length;
+        const swap = d.records.filter(r => r.action === '調課').length;
+        info.innerHTML = `${d.label} 共 <b>${d.records.length}</b> 筆（代課 ${sub} 筆、調課 ${swap} 筆）`;
+    } catch (err) { info.textContent = '❌ ' + err.message; }
+}
+async function ensureExportMonth() {
+    const label = document.getElementById('exportMonth').value;
+    if (!exportMonthData || exportMonthData.label !== label) await queryExportMonth();
+    if (!exportMonthData || !exportMonthData.records.length) { alert('該月份查無調代課資料。'); return null; }
+    return exportMonthData;
+}
+async function exportMonthExcel() {
+    try {
+        const d = await ensureExportMonth();
+        if (!d) return;
+        if (!window.XLSX) {
+            await new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+                s.onload = resolve; s.onerror = () => reject(new Error('Excel 元件載入失敗，請確認網路'));
+                document.head.appendChild(s);
+            });
+        }
+        const ws = XLSX.utils.aoa_to_sheet([d.header, ...d.rows]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '調代課紀錄');
+        XLSX.writeFile(wb, d.label + '調代課資料.xlsx');
+    } catch (err) { alert('匯出失敗：' + err.message); }
+}
+async function exportMonthPdf(who) {
+    try {
+        const d = await ensureExportMonth();
+        if (!d) return;
+        const subRecs = d.records.filter(r => r.action !== '調課');
+        const swapRecs = d.records.filter(r => r.action === '調課');
+        let html = '';
+        if (who === 'leave') {
+            if (subRecs.length) html += buildLeavePrintHtml(subRecs);
+            if (swapRecs.length) html += buildSwapTeacherPrintHtml(swapRecs, 'leave');
+        } else {
+            if (subRecs.length) html += buildSubPrintHtml(subRecs);
+            if (swapRecs.length) html += buildSwapTeacherPrintHtml(swapRecs);
+        }
+        if (!html) { alert('該月份沒有可匯出的資料。'); return; }
+        const area = document.getElementById('leavePrintArea');
+        area.innerHTML = html;
+        document.body.classList.add('printing-leave');
+        window.print();
+        setTimeout(() => document.body.classList.remove('printing-leave'), 500);
+    } catch (err) { alert('匯出失敗：' + err.message); }
+}
