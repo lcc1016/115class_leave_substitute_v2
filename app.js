@@ -2851,11 +2851,13 @@ function calcFeePreview() {
             if (!cells.length) return;
             const monthly = cells.reduce((sum, c) => sum + weekdayCount[c.weekday % 7], 0);
             // 請假扣：該老師該來源節次在當月請假紀錄
-            const deduct = feeState.records.filter(r => r.leaveTeacher === t.name &&
-                cells.some(c => c.weekday === '一二三四五'.indexOf(r.weekday) + 1 && Number(c.period) === Number(r.period))).length;
+            const deductRecs = feeState.records.filter(r => r.leaveTeacher === t.name &&
+                cells.some(c => c.weekday === '一二三四五'.indexOf(r.weekday) + 1 && Number(c.period) === Number(r.period)));
+            const deduct = deductRecs.length;
             sheets[s.key].rows.push({ name: t.name, code: info(t.name).code || '',
                 title: info(t.name).title || t.role || '', weekly: cells.length,
-                monthly, add: 0, deduct, rate: s.rate });
+                monthly, add: 0, deduct, rate: s.rate,
+                remark: deductRecs.map(r => `${r.month}/${r.day}請假(-1)`).join('；') });
         });
     });
     // 代課（增）：依被代課那節的經費來源歸表
@@ -2877,6 +2879,8 @@ function calcFeePreview() {
             sheets[sheetDef.key].rows.push(row);
         }
         row.add = (row.add || 0) + 1;
+        const note = `${r.month}/${r.day}代${r.leaveTeacher}1節`;
+        row.remark = row.remark ? row.remark + '；' + note : note;
     });
     // 代課類：資料庫紀錄
     const sickTypes = ['病假','長病假','婚假','喪假','產/陪產假','身心調適假','生理假'];
@@ -2903,6 +2907,7 @@ function calcFeePreview() {
         e.reasons.push(`${r.month}/${r.day}代${r.leaveTeacher}導師1天`);
         return 1;
     });
+    Object.values(sheets).forEach(s=>s.rows.forEach(r=>{r._origAdd=r.add||0;r._origDeduct=r.deduct||0;}));
     feeState.preview = sheets;
     const mismatch = feeState.funding.teachers.filter(t => {
         const plan = Object.entries(t.weeklyCounts).reduce((sum, [k, v]) =>
@@ -2924,10 +2929,19 @@ function calcFeePreview() {
               ${rows.map((r, i) => s.type === '代課'
                 ? `<tr><td>${escText(r.name)}</td><td>${r.periods}</td><td style="text-align:left">${escText(r.reason)}</td></tr>`
                 : `<tr><td>${escText(r.name)}</td><td>${r.weekly}</td><td>${r.monthly}</td>
-                   <td><input type="number" min="0" value="${r.add}" style="width:64px" onchange="feeState.preview['${s.key}'].rows[${i}].add=Number(this.value)||0"></td>
-                   <td><input type="number" min="0" value="${r.deduct}" style="width:64px" onchange="feeState.preview['${s.key}'].rows[${i}].deduct=Number(this.value)||0"></td></tr>`).join('')}
+                   <td><input type="number" min="0" value="${r.add}" style="width:64px" onchange="feeEditRow('${s.key}',${i},'add',this.value)"></td>
+                   <td><input type="number" min="0" value="${r.deduct}" style="width:64px" onchange="feeEditRow('${s.key}',${i},'deduct',this.value)"></td></tr>`).join('')}
               </tbody></table></div></details>`;
         }).join('');
+}
+function feeEditRow(key, i, field, value) {
+    const r = feeState.preview[key].rows[i];
+    r[field] = Number(value) || 0;
+    const notes = [];
+    if ((r.add||0) !== r._origAdd) notes.push('代課增' + r.add + '節');
+    if ((r.deduct||0) !== r._origDeduct) notes.push('請假扣' + r.deduct + '節');
+    const base = (r.remark || '').replace(/；?代課增\d+節/g,'').replace(/；?請假扣\d+節/g,'');
+    r.remark = [base, notes.join('；')].filter(Boolean).join('；');
 }
 async function exportFeeExcel() {
     if (!feeState.preview) calcFeePreview();
