@@ -2907,7 +2907,7 @@ function calcFeePreview() {
         e.reasons.push(`${r.month}/${r.day}代${r.leaveTeacher}導師1天`);
         return 1;
     });
-    Object.values(sheets).forEach(s=>s.rows.forEach(r=>{r._origAdd=r.add||0;r._origDeduct=r.deduct||0;}));
+    Object.values(sheets).forEach(s=>{s.rows.sort((a,b)=>String(a.code||'ZZZZZ').localeCompare(String(b.code||'ZZZZZ')));s.rows.forEach(r=>{r._origAdd=r.add||0;r._origDeduct=r.deduct||0;});});
     feeState.preview = sheets;
     const mismatch = feeState.funding.teachers.filter(t => {
         const plan = Object.entries(t.weeklyCounts).reduce((sum, [k, v]) =>
