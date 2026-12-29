@@ -183,7 +183,7 @@
                     </div>
                     <div class="form-group">
                         <label for="leaveTeacherSelect">請假教師</label>
-                        <input id="leaveTeacherSelect" class="form-control" list="leaveTeacherOptions" placeholder="選擇或輸入教師" onchange="renderLeaveSuggestion()">
+                        <input id="leaveTeacherSelect" class="form-control" list="leaveTeacherOptions" placeholder="選擇或輸入教師" onchange="onLeaveTeacherChange()" oninput="if(scheduleData.some(r=>r.teachername===this.value.trim()))onLeaveTeacherChange()">
                         <datalist id="leaveTeacherOptions"></datalist>
                         <datalist id="leaveAllTeachersOptions"></datalist>
                     </div>

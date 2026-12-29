@@ -1637,6 +1637,11 @@ function initLeavePanel() {
         [...new Set(scheduleData.map(r => r.teachername).filter(Boolean))].sort()
             .forEach(t => { const o = document.createElement('option'); o.value = t; allDl.appendChild(o); });
     }
+    const tDl = document.getElementById('leaveTeacherOptions');
+    if (tDl && !tDl.children.length && scheduleData.length) {
+        [...new Set(scheduleData.map(r => r.teachername).filter(Boolean))].sort()
+            .forEach(t => { const o = document.createElement('option'); o.value = t; tDl.appendChild(o); });
+    }
     syncLeaveActionButtons();
     renderLeaveStaging();
     renderLeaveSuggestion();
@@ -1650,6 +1655,36 @@ function initLeavePanel() {
 }
 
 function onLeaveDateChange() {
+    renderLeaveSuggestion();
+}
+
+function onLeaveTeacherChange() {
+    const teacherSel = document.getElementById('leaveTeacherSelect');
+    const subjSel = document.getElementById('leaveSubjectSelect');
+    if (!teacherSel || !subjSel) return;
+    const name = teacherSel.value.trim();
+    if (name) {
+        const all = [...new Set(scheduleData.map(r => r.teachername).filter(Boolean))];
+        const exact = all.includes(name) ? name :
+            (all.filter(t => t.includes(name)).length === 1 ? all.find(t => t.includes(name)) : '');
+        if (exact) {
+            teacherSel.value = exact;
+            const counts = {};
+            scheduleData.filter(r => r.teachername === exact).forEach(row => {
+                for (let d = 1; d <= 5; d++) for (const p of PERIODS_ALL) {
+                    const subj = row[`s${d}${p}`];
+                    if (!subj) continue;
+                    subj.split('/').forEach(s => {
+                        const base = normalizeSubject(s);
+                        if (base) counts[base] = (counts[base] || 0) + 1;
+                    });
+                }
+            });
+            const main = Object.entries(counts).sort((a, b) =>
+                b[1] - a[1] || compareSubjects(a[0], b[0]))[0];
+            if (main) subjSel.value = main[0];
+        }
+    }
     renderLeaveSuggestion();
 }
 
