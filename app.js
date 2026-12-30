@@ -1728,7 +1728,8 @@ function onLeaveSubjectChange() {
 }
 
 /* ── 調課對調（試用）：週課表點原課程 → 點目標節次 → 跳出原科目/老師確認 ── */
-let swapSource = null; // {day, period, subj, cls}
+let swapSource = null;
+let swapWeekOffset = 0; // {day, period, subj, cls}
 function classLessonAt(cls, day, period) {
     for (const r of scheduleData) {
         const c = (r[`c${day}${period}`] || '').trim();
@@ -1761,15 +1762,21 @@ function renderSwapPanel(row, teacher, date) {
     html += '</tbody></table>';
     if (swapSource) {
         const cls = swapSource.cls.split(/[\s/]+/).filter(Boolean)[0];
-        html += `<div class="leave-day-title">已選：星期${'一二三四五'[swapSource.day-1]}第${swapSource.period}節 ${escText(swapSource.subj)}／${escText(cls)}　→　點下方 ${escText(cls)} 週課表要對調的節次　<span class="swap-legend"></span> 衝堂　<span class="swap-legend swap-legend-locked"></span> 綁課</div>
+        const tgtMonday = new Date(monday); tgtMonday.setDate(monday.getDate() + swapWeekOffset * 7);
+        const tgtDateOf = day => { const d = new Date(tgtMonday); d.setDate(tgtMonday.getDate() + day - 1); return d; };
+        const weekLabel = swapWeekOffset === 0 ? '當週' : swapWeekOffset > 0 ? `後 ${swapWeekOffset} 週` : `前 ${-swapWeekOffset} 週`;
+        html += `<div class="leave-day-title">已選：星期${'一二三四五'[swapSource.day-1]}第${swapSource.period}節 ${escText(swapSource.subj)}／${escText(cls)}　→　點下方 ${escText(cls)} 週課表要對調的節次　<span class="swap-legend"></span> 衝堂　<span class="swap-legend swap-legend-locked"></span> 綁課<br>
+        <button type="button" class="swap-week-btn" onclick="changeSwapWeek(-1)">◀ 前一週</button>
+        <strong>${weekLabel}（${tgtDateOf(1).getMonth()+1}/${tgtDateOf(1).getDate()}–${tgtDateOf(5).getMonth()+1}/${tgtDateOf(5).getDate()}）</strong>
+        <button type="button" class="swap-week-btn" onclick="changeSwapWeek(1)">下一週 ▶</button></div>
         <table class="schedule-table leave-table swap-table"><thead><tr><th>節次</th>` +
-            [1,2,3,4,5].map(day => `<th>星期${'一二三四五'[day-1]}<br>${dateOf(day).getMonth()+1}/${dateOf(day).getDate()}</th>`).join('') +
+            [1,2,3,4,5].map(day => `<th>星期${'一二三四五'[day-1]}<br>${tgtDateOf(day).getMonth()+1}/${tgtDateOf(day).getDate()}</th>`).join('') +
             `</tr></thead><tbody>`;
         for (const period of [0, 1, 2, 3, 4, 'n', 5, 6, 7, 8]) {
             html += `<tr><td class="td-period">${period === 0 ? '早修' : period === 'n' ? '午休' : '第' + period + '節'}</td>`;
             for (let day = 1; day <= 5; day++) {
                 const lesson = classLessonAt(cls, day, period);
-                const isSource = day === swapSource.day && period === swapSource.period;
+                const isSource = swapWeekOffset === 0 && day === swapSource.day && period === swapSource.period;
                 const tRow = scheduleData.find(r => r.teachername === teacher);
                 const oRow = lesson ? scheduleData.find(r => r.teachername === lesson.teacher) : null;
                 const conflict = lesson && !isSource && ((tRow && (tRow[`s${day}${period}`] || '').trim()) ||
@@ -1786,8 +1793,9 @@ function renderSwapPanel(row, teacher, date) {
     }
     resultEl.innerHTML = html;
 }
+function changeSwapWeek(delta) { swapWeekOffset += delta; renderLeaveSuggestion(); }
 function selectSwapSource(day, period, subj, cls) {
-    swapSource = { day, period, subj, cls };
+    swapSource = { day, period, subj, cls }; swapWeekOffset = 0;
     renderLeaveSuggestion();
 }
 function confirmSwap(day, period) {
@@ -1797,7 +1805,7 @@ function confirmSwap(day, period) {
     const base = new Date(y, m - 1, d);
     const monday = new Date(base); monday.setDate(base.getDate() - ((base.getDay() + 6) % 7));
     const dateOf = dd => { const x = new Date(monday); x.setDate(monday.getDate() + dd - 1); return x; };
-    const srcDate = dateOf(swapSource.day), tgtDate = dateOf(day);
+    const srcDate = dateOf(swapSource.day); const tgtDate = dateOf(day); tgtDate.setDate(tgtDate.getDate() + swapWeekOffset * 7);
     const cls = swapSource.cls.split(/[\s/]+/).filter(Boolean)[0];
     const lesson = classLessonAt(cls, day, period);
     if (!lesson) return;
@@ -1833,7 +1841,7 @@ function confirmSwap(day, period) {
     const idx = leaveStaging.findIndex(r => r.leaveTeacher === rec.leaveTeacher && r.month === rec.month &&
         r.day === rec.day && String(r.period) === String(rec.period));
     if (idx >= 0) leaveStaging[idx] = rec; else leaveStaging.push(rec);
-    swapSource = null;
+    swapSource = null; swapWeekOffset = 0;
     saveLeaveStaging(); renderLeaveStaging(); renderLeaveSuggestion();
 }
 
