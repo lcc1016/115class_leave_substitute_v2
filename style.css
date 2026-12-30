@@ -1415,3 +1415,4 @@ label[for="leaveTeacherSelect"] {
 .lp-leave-half .lp-cell{height:52px!important}
 .swap-week-btn{padding:4px 14px;margin:6px 8px 0;border:1px solid #2563eb;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-weight:bold;cursor:pointer}
 .swap-week-btn:hover{background:#dbeafe}
+.lp-sub-copy .lp-cell,.lp-class-copy .lp-cell{height:44px!important}
