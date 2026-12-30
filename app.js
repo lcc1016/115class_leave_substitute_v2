@@ -1890,7 +1890,7 @@ function renderLeaveSuggestion() {
 
     const tagBtn = (t, cls, badge, period, subj, clsName) => {
         const staged = leaveStaging.some(r => r.leaveTeacher === teacher && r.month === m && r.day === d &&
-            String(r.period) === String(period) && r.subTeacher === t);
+            periodEq(r.period, period) && r.subTeacher === t);
         return `<button class="btn btn-teacher-tag ${cls}${staged ? ' leave-tag-staged' : ''}" title="點選排代（暫存）" onclick="stageLeaveRecord(${period},'${escJsParam(subj)}','${escJsParam(clsName)}','${escJsParam(t)}')">${staged ? '✓ ' : ''}${escText(t)}${badge ? ` <span class="teacher-subj-badge">(${escText(badge)})</span>` : ''}</button>`;
     };
 
@@ -2003,7 +2003,7 @@ function stageLeaveRecord(period, subj, clsName, subTeacher) {
         tutor: homeroomData[firstCls] || '',
         actingTutor: (document.getElementById('leaveActingTutorInput')?.value || '').trim()
     };
-    const idx = leaveStaging.findIndex(r => r.leaveTeacher === teacher && r.month === m && r.day === d && String(r.period) === String(period));
+    const idx = leaveStaging.findIndex(r => r.leaveTeacher === teacher && r.month === m && r.day === d && periodEq(r.period, period));
     if (idx >= 0 && leaveStaging[idx].subTeacher === subTeacher) {
         leaveStaging.splice(idx, 1); // 再點同一位 = 取消該節暫存
     } else if (idx >= 0) {
@@ -2210,6 +2210,7 @@ function renderLeaveStaging() {
 
 
 /* ── 代課單列印（依 115.12.docx 格式：一位請假教師一張、跨週拆張） ── */
+function periodEq(a,b){ const n=v=>String(v)==='午休'?'n':String(v); return n(a)===n(b); }
 function printRecYear(month){ const now=new Date(); let y=now.getFullYear();
   if (month < now.getMonth()+1 - 6) y++; else if (month > now.getMonth()+1 + 6) y--; return y; }
 function buildLeavePrintHtml(records) {
@@ -2217,7 +2218,7 @@ function buildLeavePrintHtml(records) {
     const times = { 0: '07:30/08:10', 1: '08:20/09:05', 2: '09:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
     const names = { 0: '早修', 1: '第1節', 2: '第2節', 3: '第3節', 4: '第4節',
-        5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節' };
+        5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節', n: '午休' };
     const year = new Date().getFullYear();
     const recDate = r => new Date(printRecYear(r.month), r.month - 1, r.day);
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
@@ -2243,7 +2244,7 @@ function buildLeavePrintHtml(records) {
             return `${d.getMonth() + 1}/${d.getDate()}`;
         });
         const cell = (dow, period) => {
-            const r = list.find(x => '一二三四五'[dow] === x.weekday && String(x.period) === String(period));
+            const r = list.find(x => '一二三四五'[dow] === x.weekday && periodEq(x.period, period));
             if (!r) return '';
             const cls = `${CN[r.grade] || r.grade}年${r.classNum}班`;
             return `<div class="lp-subj">${escText(r.subject)}</div><div>${escText(cls)}</div><div>${escText(r.subTeacher)}</div>`;
@@ -2257,7 +2258,7 @@ function buildLeavePrintHtml(records) {
             <tr><th class="lp-corner">日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
             <tr><th class="lp-corner">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
             ${[0,1,2,3,4].map(rowHtml).join('')}
-            <tr><td colspan="6" class="lp-lunch">午　休</td></tr>
+            ${rowHtml('n')}
             ${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
             ${acting ? `<div class="lp-acting">代導：${escText(acting)}</div>` : ''}
@@ -2273,7 +2274,7 @@ function buildSubPrintHtml(records) {
     const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
     const names = { 0: '早修', 1: '第1節', 2: '第2節', 3: '第3節', 4: '第4節',
-        5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節' };
+        5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節', n: '午休' };
     const year = new Date().getFullYear();
     const recDate = r => new Date(printRecYear(r.month), r.month - 1, r.day);
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
@@ -2297,7 +2298,7 @@ function buildSubPrintHtml(records) {
                 ? `${d.getMonth() + 1}/${d.getDate()}` : '';
         });
         const cell = (dow, period) => {
-            const r = list.find(x => '一二三四五'[dow] === x.weekday && String(x.period) === String(period));
+            const r = list.find(x => '一二三四五'[dow] === x.weekday && periodEq(x.period, period));
             if (!r) return '';
             return `<div class="lp-subj">${escText(r.subject)}</div><div><strong>${escText((CN[r.grade] || r.grade) + '年' + r.classNum + '班')}</strong></div>`;
         };
@@ -2310,7 +2311,7 @@ function buildSubPrintHtml(records) {
             <table class="lp-table"><thead>
             <tr><th>日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
             <tr><th class="lp-corner">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
-            ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="6" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
+            ${[0,1,2,3,4].map(rowHtml).join('')}${rowHtml('n')}${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
             <div class="lp-note">代課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
@@ -2323,7 +2324,7 @@ function buildSwapPrintHtml(records, raw) {
     const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
     const names = { 0: '早修', 1: '第1節', 2: '第2節', 3: '第3節', 4: '第4節',
-        5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節' };
+        5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節', n: '午休' };
     const year = new Date().getFullYear();
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
     const groups = new Map();
@@ -2352,9 +2353,9 @@ function buildSwapPrintHtml(records, raw) {
         const cell = (dow, period) => {
             const wd = '一二三四五'[dow];
             for (const r of list) {
-                if (r.weekday === wd && String(r.period) === String(period))
+                if (r.weekday === wd && periodEq(r.period, period))
                     return `<div class="lp-subj">${escText(r.subSubject || r.subject)}</div><div><strong>${escText(r.subTeacher)}</strong></div>`;
-                if (r.subWeekday === wd && String(r.subPeriod) === String(period))
+                if (r.subWeekday === wd && periodEq(r.subPeriod, period))
                     return `<div class="lp-subj">${escText(r.subject)}</div><div><strong>${escText(r.leaveTeacher)}</strong></div>`;
             }
             return '';
@@ -2368,7 +2369,7 @@ function buildSwapPrintHtml(records, raw) {
             <table class="lp-table"><thead>
             <tr><th>日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
             <tr><th class="lp-corner">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
-            ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="6" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
+            ${[0,1,2,3,4].map(rowHtml).join('')}${rowHtml('n')}${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
             <div class="lp-note">調課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
@@ -2381,7 +2382,7 @@ function buildSwapTeacherPrintHtml(records, who, raw) {
     const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
     const names = { 0: '早修', 1: '第1節', 2: '第2節', 3: '第3節', 4: '第4節',
-        5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節' };
+        5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節', n: '午休' };
     const year = new Date().getFullYear();
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
     // 每位老師一張：請假教師在目標節次上原科目；對方教師在原節次上其科目
@@ -2417,7 +2418,7 @@ function buildSwapTeacherPrintHtml(records, who, raw) {
             return e ? `${e.month}/${e.day}` : '';
         });
         const cell = (dow, period) => {
-            const e = list.find(x => '一二三四五'[dow] === x.weekday && String(x.period) === String(period));
+            const e = list.find(x => '一二三四五'[dow] === x.weekday && periodEq(x.period, period));
             if (!e) return '';
             return `<div class="lp-subj">${escText(e.subject)}</div><div><strong>${escText(e.label)}</strong></div>`;
         };
@@ -2429,7 +2430,7 @@ function buildSwapTeacherPrintHtml(records, who, raw) {
             <table class="lp-table"><thead>
             <tr><th>日期</th>${dateHead.map(d => `<th>${d}</th>`).join('')}</tr>
             <tr><th class="lp-corner">星期</th>${['一','二','三','四','五'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>
-            ${[0,1,2,3,4].map(rowHtml).join('')}<tr><td colspan="6" class="lp-lunch">午　休</td></tr>${[5,6,7,8].map(rowHtml).join('')}
+            ${[0,1,2,3,4].map(rowHtml).join('')}${rowHtml('n')}${[5,6,7,8].map(rowHtml).join('')}
             </tbody></table>
             <div class="lp-note">調課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
