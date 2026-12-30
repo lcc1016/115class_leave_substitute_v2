@@ -1621,7 +1621,18 @@ function showAvailableTeachers(subject, day, period, className) {
     請假排代建議：選日期（自動帶星期）與請假教師，
     列出當日課表每節的同科目空堂教師與該班其他空堂教師
 ═══════════════════════════════════════════════════════════ */
+function fundingMark(teacher, weekday, period) {
+    const ABBR = {'基本':'基','人事費':'人','課稅及代課費':'課','圖推':'圖','張丁和':'張','本土語文客語直播':'客','手語直播':'手','原住民語直播':'原','科技中心代課':'科','輔導團代課':'輔','不須支付':'免','第8節':'8'};
+    const f = (typeof feeState !== 'undefined' && feeState.funding) || window._fundingData;
+    if (!f || !f.teachers) return '';
+    const t = f.teachers.find(x => x.name === teacher || x.displayName === teacher);
+    if (!t) return '';
+    const wd = '一二三四五'.indexOf(weekday) + 1;
+    const c = (t.cells || []).find(x => x.weekday === wd && periodEq(x.period, period));
+    return c && ABBR[c.source] ? `(${ABBR[c.source]})` : '';
+}
 function initLeavePanel() {
+    if (!window._fundingData) fetch('./funding_11501.json').then(r => r.json()).then(d => { window._fundingData = d; }).catch(() => {});
     const dateEl = document.getElementById('leaveDate');
     if (dateEl && !dateEl.value) {
         const now = new Date();
@@ -2247,9 +2258,9 @@ function buildLeavePrintHtml(records) {
             const r = list.find(x => '一二三四五'[dow] === x.weekday && periodEq(x.period, period));
             if (!r) return '';
             const cls = `${CN[r.grade] || r.grade}年${r.classNum}班`;
-            return `<div class="lp-subj">${escText(r.subject)}</div><div>${escText(cls)}</div><div>${escText(r.subTeacher)}</div>`;
+            return `<div class="lp-subj">${escText(r.subject)}${fundingMark(teacher, r.weekday, r.period)}</div><div>${escText(cls)}</div><div>${escText(r.subTeacher)}</div>`;
         };
-        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td>` +
+        const rowHtml = period => `<tr${period===0||period==='n'?' class="lp-shade"':''}><td class="lp-period">${names[period]}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
         html += `<div class="leave-print-sheet lp-leave-page"><div class="lp-leave-half">
             <div class="lp-title">嘉義縣立民雄國民中學 ${schoolYear} 學年度${sem}排代單</div>
@@ -2302,7 +2313,7 @@ function buildSubPrintHtml(records) {
             if (!r) return '';
             return `<div class="lp-subj">${escText(r.subject)}</div><div><strong>${escText((CN[r.grade] || r.grade) + '年' + r.classNum + '班')}</strong></div>`;
         };
-        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td>` +
+        const rowHtml = period => `<tr${period===0||period==='n'?' class="lp-shade"':''}><td class="lp-period">${names[period]}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
         const copy = () => `<div class="lp-sub-copy">
             <div class="lp-sub-head">敬請 自${first.getMonth() + 1}月${first.getDate()}日 至${last.getMonth() + 1}月${last.getDate()}日 ${escText(action)}　${escText(leave)} 老師下列課程：</div>
@@ -2360,7 +2371,7 @@ function buildSwapPrintHtml(records, raw) {
             }
             return '';
         };
-        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td>` +
+        const rowHtml = period => `<tr${period===0||period==='n'?' class="lp-shade"':''}><td class="lp-period">${names[period]}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
         const copy = () => `<div class="lp-class-copy">
             <div class="lp-class-name">${escText((CN[grade] || grade) + '年 ' + classNum + ' 班')}</div>
@@ -2422,7 +2433,7 @@ function buildSwapTeacherPrintHtml(records, who, raw) {
             if (!e) return '';
             return `<div class="lp-subj">${escText(e.subject)}</div><div><strong>${escText(e.label)}</strong></div>`;
         };
-        const rowHtml = period => `<tr><td class="lp-period">${names[period]}</td>` +
+        const rowHtml = period => `<tr${period===0||period==='n'?' class="lp-shade"':''}><td class="lp-period">${names[period]}</td>` +
             [0,1,2,3,4].map(dow => `<td class="lp-cell">${cell(dow, period)}</td>`).join('') + '</tr>';
         const copy = () => `<div class="lp-sub-copy">
             <div class="lp-sub-head">敬請 自${first.getMonth() + 1}月${first.getDate()}日 至${last.getMonth() + 1}月${last.getDate()}日 調課下列課程：</div>
