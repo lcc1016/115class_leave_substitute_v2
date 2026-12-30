@@ -1563,6 +1563,20 @@ function getAvailableTeachers(subject, day, period, className) {
         }); 
     } 
 
+    // 資源班/特教班：所有特教老師（姓名注記(特)）空堂皆可跨班代課
+    if (className && /資源|特教/.test(className)) {
+        scheduleData.forEach(row => {
+            if (!row.teachername.includes('(特)') && !row.teachername.includes('（特）')) return;
+            if (row[`s${day}${period}`]) return;
+            if (primaryTeachers.includes(row.teachername)) return;
+            if (!otherTeachersMap.has(row.teachername)) otherTeachersMap.set(row.teachername, new Set());
+            for (let d = 1; d <= 5; d++) for (const pp of [0,1,2,3,4,'n',5,6,7,8]) {
+                const s = normalizeSubject(row[`s${d}${pp}`] || '');
+                if (s) otherTeachersMap.get(row.teachername).add(s);
+            }
+        });
+    }
+
     return { baseSubject, primaryTeachers, otherTeachersMap };
 }
 
