@@ -2202,6 +2202,8 @@ function renderLeaveStaging() {
 
 
 /* ── 代課單列印（依 115.12.docx 格式：一位請假教師一張、跨週拆張） ── */
+function printRecYear(month){ const now=new Date(); let y=now.getFullYear();
+  if (month < now.getMonth()+1 - 6) y++; else if (month > now.getMonth()+1 + 6) y--; return y; }
 function buildLeavePrintHtml(records) {
     const CN = { '7': '七', '8': '八', '9': '九' };
     const times = { 0: '07:30/08:10', 1: '08:20/09:05', 2: '09:15/10:00', 3: '10:10/10:55',
@@ -2209,7 +2211,7 @@ function buildLeavePrintHtml(records) {
     const names = { 0: '早修', 1: '第1節', 2: '第2節', 3: '第3節', 4: '第4節',
         5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節' };
     const year = new Date().getFullYear();
-    const recDate = r => new Date(year, r.month - 1, r.day);
+    const recDate = r => new Date(printRecYear(r.month), r.month - 1, r.day);
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
     const groups = new Map();
     records.forEach(r => {
@@ -2265,7 +2267,7 @@ function buildSubPrintHtml(records) {
     const names = { 0: '早修', 1: '第1節', 2: '第2節', 3: '第3節', 4: '第4節',
         5: '第5節', 6: '第6節', 7: '第7節', 8: '第8節' };
     const year = new Date().getFullYear();
-    const recDate = r => new Date(year, r.month - 1, r.day);
+    const recDate = r => new Date(printRecYear(r.month), r.month - 1, r.day);
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
     const groups = new Map();
     records.forEach(r => {
@@ -2318,7 +2320,7 @@ function buildSwapPrintHtml(records) {
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
     const groups = new Map();
     records.filter(r => r.action === '調課').forEach(r => {
-        const key = r.grade + '|' + r.classNum + '|' + mondayOf(new Date(year, r.month - 1, r.day)).toDateString();
+        const key = r.grade + '|' + r.classNum + '|' + mondayOf(new Date(printRecYear(r.month), r.month - 1, r.day)).toDateString();
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(r);
     });
@@ -2327,8 +2329,8 @@ function buildSwapPrintHtml(records) {
         const grade = list[0].grade, classNum = list[0].classNum;
         const allDates = [];
         list.forEach(r => {
-            allDates.push(new Date(year, r.month - 1, r.day));
-            if (r.subMonth) allDates.push(new Date(year, r.subMonth - 1, r.subDay));
+            allDates.push(new Date(printRecYear(r.month), r.month - 1, r.day));
+            if (r.subMonth) allDates.push(new Date(printRecYear(r.subMonth), r.subMonth - 1, r.subDay));
         });
         allDates.sort((a, b) => a - b);
         const first = allDates[0], last = allDates[allDates.length - 1];
@@ -2391,14 +2393,14 @@ function buildSwapTeacherPrintHtml(records, who) {
     });
     const groups = new Map();
     entries.forEach(e => {
-        const key = e.teacher + '|' + mondayOf(new Date(year, e.month - 1, e.day)).toDateString();
+        const key = e.teacher + '|' + mondayOf(new Date(printRecYear(e.month), e.month - 1, e.day)).toDateString();
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(e);
     });
     const copies = [];
     groups.forEach(list => {
         const teacher = list[0].teacher;
-        const dates = list.map(e => new Date(year, e.month - 1, e.day)).sort((a, b) => a - b);
+        const dates = list.map(e => new Date(printRecYear(e.month), e.month - 1, e.day)).sort((a, b) => a - b);
         const first = dates[0], last = dates[dates.length - 1];
         const monday = mondayOf(first);
         const dateHead = [0,1,2,3,4].map(i => {
