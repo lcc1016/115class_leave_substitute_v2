@@ -1417,3 +1417,4 @@ label[for="leaveTeacherSelect"] {
 .swap-week-btn:hover{background:#dbeafe}
 .lp-sub-copy .lp-cell,.lp-class-copy .lp-cell{height:44px!important}
 .lp-sub-copy .lp-cell,.lp-class-copy .lp-cell{height:53px!important}
+.lp-sub-pair>*{flex:1 1 0;min-width:0}

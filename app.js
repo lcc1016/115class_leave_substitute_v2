@@ -2048,7 +2048,7 @@ async function finishLeaveArrangement(doPrint) {
     if (doPrint) { // 一鍵：先列印，T欄帶 1 寫入
         const area = document.getElementById('leavePrintArea');
         const subRecs = leaveStaging.filter(r => r.action !== '調課');
-        area.innerHTML = buildLeavePrintHtml(subRecs) + buildSubPrintHtml(subRecs) + buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging);
+        area.innerHTML = buildLeavePrintHtml(subRecs) + buildSubPrintHtml(subRecs) + buildSwapCombinedHtml(leaveStaging);
         leaveStaging.forEach(r => { r.printed = 1; });
         saveLeaveStaging(); renderLeaveStaging();
         document.body.classList.add('printing-leave');
@@ -2318,7 +2318,7 @@ function buildSubPrintHtml(records) {
     });
     return html;
 }
-function buildSwapPrintHtml(records) {
+function buildSwapPrintHtml(records, raw) {
     const CN = { '7': '七', '8': '八', '9': '九' };
     const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
@@ -2328,7 +2328,7 @@ function buildSwapPrintHtml(records) {
     const mondayOf = dt => { const d = new Date(dt); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
     const groups = new Map();
     records.filter(r => r.action === '調課').forEach(r => {
-        const key = r.grade + '|' + r.classNum + '|' + mondayOf(new Date(printRecYear(r.month), r.month - 1, r.day)).toDateString();
+        const key = r.grade + '|' + r.classNum;
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(r);
     });
@@ -2344,9 +2344,10 @@ function buildSwapPrintHtml(records) {
         const first = allDates[0], last = allDates[allDates.length - 1];
         const monday = mondayOf(first);
         const dateHead = [0,1,2,3,4].map(i => {
-            const d = new Date(monday); d.setDate(d.getDate() + i);
-            return allDates.some(x => x.toDateString() === d.toDateString())
-                ? `${d.getMonth() + 1}/${d.getDate()}` : '';
+            const wd = '一二三四五'[i];
+            const r = list.find(x => x.weekday === wd) || list.find(x => x.subWeekday === wd);
+            if (!r) return '';
+            return r.weekday === wd ? `${r.month}/${r.day}` : `${r.subMonth}/${r.subDay}`;
         });
         const cell = (dow, period) => {
             const wd = '一二三四五'[dow];
@@ -2371,11 +2372,11 @@ function buildSwapPrintHtml(records) {
             </tbody></table>
             <div class="lp-note">調課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
-        html += `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copy()}${copy()}</div></div>`;
+        html += raw ? copy() : `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copy()}${copy()}</div></div>`;
     });
     return html;
 }
-function buildSwapTeacherPrintHtml(records, who) {
+function buildSwapTeacherPrintHtml(records, who, raw) {
     const CN = { '7': '七', '8': '八', '9': '九' };
     const times = { 0: '', 1: '8:20/9:05', 2: '9:15/10:00', 3: '10:10/10:55',
         4: '11:05/11:50', 5: '13:10/13:55', 6: '14:05/14:50', 7: '15:05/15:50', 8: '16:00/16:45' };
@@ -2401,7 +2402,7 @@ function buildSwapTeacherPrintHtml(records, who) {
     });
     const groups = new Map();
     entries.forEach(e => {
-        const key = e.teacher + '|' + mondayOf(new Date(printRecYear(e.month), e.month - 1, e.day)).toDateString();
+        const key = e.teacher;
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(e);
     });
@@ -2412,9 +2413,8 @@ function buildSwapTeacherPrintHtml(records, who) {
         const first = dates[0], last = dates[dates.length - 1];
         const monday = mondayOf(first);
         const dateHead = [0,1,2,3,4].map(i => {
-            const d = new Date(monday); d.setDate(d.getDate() + i);
-            return dates.some(x => x.toDateString() === d.toDateString())
-                ? `${d.getMonth() + 1}/${d.getDate()}` : '';
+            const e = list.find(x => x.weekday === '一二三四五'[i]);
+            return e ? `${e.month}/${e.day}` : '';
         });
         const cell = (dow, period) => {
             const e = list.find(x => '一二三四五'[dow] === x.weekday && String(x.period) === String(period));
@@ -2433,17 +2433,28 @@ function buildSwapTeacherPrintHtml(records, who) {
             </tbody></table>
             <div class="lp-note">調課備註：若有不便之處，請回報教學組，謝謝。</div>
         </div>`;
-        copies.push(copy());
+        if (raw) copies.push({ teacher, html: copy() });
+        else if (who === 'leave') copies.push(`<div class="leave-print-sheet lp-leave-page"><div class="lp-leave-half">${copy()}</div></div>`);
+        else copies.push(`<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copy()}${copy()}</div></div>`);
     });
+    return raw ? copies : copies.join('');
+}
+function buildSwapCombinedHtml(records, page) {
+    const leaveCopies = buildSwapTeacherPrintHtml(records, 'leave', true);
+    const subCopies = buildSwapTeacherPrintHtml(records, 'sub', true);
+    const classHtml = buildSwapPrintHtml(records, true);
+    const pageHtml = (l, r) => `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${l}${r}</div></div>`;
     let html = '';
-    for (let i = 0; i < copies.length; i += 2)
-        html += `<div class="leave-print-sheet lp-sub-page"><div class="lp-sub-pair">${copies[i]}${copies[i+1] || '<div class="lp-sub-copy"></div>'}</div></div>`;
+    leaveCopies.forEach((lc, i) => {
+        if (page !== 'teacher') html += pageHtml(lc.html, classHtml);
+        if (page !== 'leave') html += pageHtml(lc.html, (subCopies[i] || subCopies[0] || {}).html || '');
+    });
     return html;
 }
 function printSwapSheets() {
     if (!leaveStaging.some(r => r.action === '調課')) { alert('暫存區目前沒有調課紀錄。'); return; }
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging);
+    area.innerHTML = buildSwapCombinedHtml(leaveStaging, 'teacher');
     leaveStaging.forEach(r => { if (r.action === '調課') r.printed = 1; });
     saveLeaveStaging(); renderLeaveStaging();
     document.body.classList.add('printing-leave');
@@ -2453,7 +2464,7 @@ function printSwapSheets() {
 function printLeaveSwapSheets() {
     if (!leaveStaging.some(r => r.action === '調課')) { alert('暫存區目前沒有調課紀錄。'); return; }
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildSwapTeacherPrintHtml(leaveStaging, 'leave');
+    area.innerHTML = buildSwapCombinedHtml(leaveStaging, 'leave');
     leaveStaging.forEach(r => { if (r.action === '調課') r.printed = 1; });
     saveLeaveStaging(); renderLeaveStaging();
     document.body.classList.add('printing-leave');
@@ -2704,7 +2715,7 @@ function printAllSheets() {
     if (!leaveStaging.length) { alert('暫存區目前沒有紀錄。'); return; }
     const subRecs = leaveStaging.filter(r => r.action !== '調課');
     const area = document.getElementById('leavePrintArea');
-    area.innerHTML = buildLeavePrintHtml(subRecs) + buildSubPrintHtml(subRecs) + buildSwapPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging) + buildSwapTeacherPrintHtml(leaveStaging, 'leave');
+    area.innerHTML = buildLeavePrintHtml(subRecs) + buildSubPrintHtml(subRecs) + buildSwapCombinedHtml(leaveStaging);
     leaveStaging.forEach(r => { r.printed = 1; });
     saveLeaveStaging(); renderLeaveStaging();
     document.body.classList.add('printing-leave');
