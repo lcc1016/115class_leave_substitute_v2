@@ -2956,7 +2956,7 @@ function renderFeeCalendar() {
         if ((offset + d) % 7 === 0 && d < days) cells += '</tr><tr>';
     }
     document.getElementById('feeBody').innerHTML = `
-        <p>點選日期設定<b style="color:#b91c1c">不計算兼代課費</b>的日期（放假、段考停課等），再按一次取消。
+        <p>點選日期設定<b style="color:#b91c1c">不計費日期</b>（放假、段考停課等），再按一次取消。長期兼代課遇假照付，當月節數不扣；此設定僅避免該日請假被扣。
         已設定：${[...feeState.excluded].sort((a,b)=>a-b).map(d => month + '/' + d).join('、') || '無'}；
         該月調代課紀錄 ${feeState.records.length} 筆。</p>
         <table style="border-collapse:collapse;width:100%;text-align:center">
@@ -2983,8 +2983,8 @@ async function saveFeeSettings() {
 function calcFeePreview() {
     const { year, month, days } = feeMonthDates();
     const weekdayCount = [0,0,0,0,0,0,0];
+    // 長期兼代課遇假照付：當月節數不扣不計費日期
     for (let d = 1; d <= days; d++) {
-        if (feeState.excluded.has(d)) continue;
         weekdayCount[new Date(year, month - 1, d).getDay()]++;
     }
     const info = n => feeState.info[n] || {};
