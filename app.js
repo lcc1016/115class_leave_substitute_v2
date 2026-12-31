@@ -2999,8 +2999,8 @@ function calcFeePreview() {
             if (!cells.length) return;
             const monthly = cells.reduce((sum, c) => sum + weekdayCount[c.weekday % 7], 0);
             // 請假扣：該老師該來源節次在當月請假紀錄
-            const deductRecs = feeState.records.filter(r => Number(r.period) !== 8 && r.leaveTeacher === t.name &&
-                cells.some(c => c.weekday === '一二三四五'.indexOf(r.weekday) + 1 && Number(c.period) === Number(r.period)));
+            const deductRecs = feeState.records.filter(r => r.action !== '調課' && !feeState.excluded.has(Number(r.day)) && Number(r.period) !== 8 && r.leaveTeacher === t.name &&
+                cells.some(c => c.weekday === '一二三四五'.indexOf(r.weekday) + 1 && periodEq(c.period, r.period)));
             const deduct = deductRecs.length;
             sheets[s.key].rows.push({ name: t.name, code: info(t.name).code || '',
                 title: info(t.name).title || t.role || '', weekly: cells.length,
@@ -3015,7 +3015,7 @@ function calcFeePreview() {
         const leave = feeState.funding.teachers.find(t => t.name === r.leaveTeacher);
         if (!leave) return;
         const cell = leave.cells.find(c => c.weekday === '一二三四五'.indexOf(r.weekday) + 1 &&
-            Number(c.period) === Number(r.period));
+            periodEq(c.period, r.period));
         if (!cell) return;
         const sheetDef = sourceToSheet[cell.source];
         if (!sheetDef) return;
@@ -3047,7 +3047,7 @@ function calcFeePreview() {
         const leave = feeState.funding.teachers.find(t => t.name === r.leaveTeacher);
         if (!leave) return '';
         const cell = leave.cells.find(c => c.weekday === '一二三四五'.indexOf(r.weekday) + 1 &&
-            Number(c.period) === Number(r.period));
+            periodEq(c.period, r.period));
         return cell ? cell.source : '';
     };
     const basicOnly = r => { const s = cellSourceOf(r); return !s || s === '基本'; };
