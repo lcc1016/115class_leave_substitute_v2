@@ -1528,7 +1528,10 @@ function getAvailableTeachers(subject, day, period, className) {
     const primaryPool = fuzzyKey
         ? [...new Set(Object.keys(subjectTeachers).filter(k => k.includes(fuzzyKey) || (fuzzyKey==='英文' && k.includes('英語')) || (fuzzyKey==='英語' && k.includes('英文'))).flatMap(k => subjectTeachers[k]))]
         : (subjectTeachers[baseSubject] || []);
+    // 特教班/資源班極其特殊：同科教師限特教教師（姓名注記(特)），不開放普通班模糊比對
+    const isSpecialClass = className && /資源|特教/.test(className);
     const primaryTeachers = primaryPool.filter(teacher => {
+        if (isSpecialClass && !teacher.includes('(特)') && !teacher.includes('（特）')) return false;
         const row = scheduleData.find(r => r.teachername === teacher);
         return row && !row[`s${day}${period}`];
     }); 
