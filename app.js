@@ -1523,9 +1523,14 @@ function getAvailableTeachers(subject, day, period, className) {
         "陳國川", "張曼玲", "何嘉峻", "沈伯齡",
     ]); 
 
-    const primaryTeachers = (subjectTeachers[baseSubject] || []).filter(teacher => { 
-        const row = scheduleData.find(r => r.teachername === teacher); 
-        return row && !row[`s${day}${period}`]; 
+    // 資優等課程名稱含數學/理化/國語文/英文時，模糊比對普通班同科教師
+    const fuzzyKey = ['數學','理化','國語文','英文','英語'].find(k => baseSubject.includes(k));
+    const primaryPool = fuzzyKey
+        ? [...new Set(Object.keys(subjectTeachers).filter(k => k.includes(fuzzyKey) || (fuzzyKey==='英文' && k.includes('英語')) || (fuzzyKey==='英語' && k.includes('英文'))).flatMap(k => subjectTeachers[k]))]
+        : (subjectTeachers[baseSubject] || []);
+    const primaryTeachers = primaryPool.filter(teacher => {
+        const row = scheduleData.find(r => r.teachername === teacher);
+        return row && !row[`s${day}${period}`];
     }); 
 
     const otherTeachersMap = new Map(); 
@@ -1966,7 +1971,7 @@ function renderLeaveSuggestion() {
         const otherHtml = otherMap.size
             ? `<div class="leave-tags">${sortOtherTeacherEntries(otherMap)
                 .map(([x]) => tagBtn(x, 'btn-other-subject', '', period, subj, cls)).join('')}</div>`
-            : '<span class="leave-none">無其他空堂教師</span>';
+            : `<div class="leave-tags">${tagBtn('空白教師', 'btn-other-subject', '點選後至暫存區改名', period, subj, cls)}</div>`;
 
         html += `<tr><td class="td-period">${periodCell}</td>
             <td><div class="cell-subject">${escText(subj)}</div>${cls ? `<div class="leave-class">${escText(cls)}</div>` : ''}</td>
