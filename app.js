@@ -1865,7 +1865,7 @@ function confirmSwap(day, period) {
     };
     const idx = leaveStaging.findIndex(r => r.leaveTeacher === rec.leaveTeacher && r.month === rec.month &&
         r.day === rec.day && String(r.period) === String(rec.period));
-    if (idx >= 0) leaveStaging[idx] = rec; else leaveStaging.push(rec);
+    if (idx >= 0) leaveStaging[idx] = rec; else leaveStaging.push(rec); setTimeout(alertStagingConflicts, 50);
     swapSource = null; swapWeekOffset = 0;
     saveLeaveStaging(); renderLeaveStaging(); renderLeaveSuggestion();
 }
@@ -2037,13 +2037,33 @@ function stageLeaveRecord(period, subj, clsName, subTeacher) {
         leaveStaging.push(rec);
     }
     saveLeaveStaging(); renderLeaveStaging(); renderLeaveSuggestion();
+    setTimeout(alertStagingConflicts, 50);
 }
 
+function findStagingConflicts() {
+    const slots = [];
+    leaveStaging.forEach((r, i) => {
+        if (r.subTeacher) slots.push({ i, teacher: r.subTeacher, month: r.month, day: r.day, period: r.period });
+        if (r.action === '調課' && r.subMonth) slots.push({ i, teacher: r.leaveTeacher, month: r.subMonth, day: r.subDay, period: r.subPeriod });
+    });
+    const conflicts = [];
+    slots.forEach((a, x) => slots.forEach((b, y) => {
+        if (y > x && a.i !== b.i && a.teacher === b.teacher && a.month === b.month && a.day === b.day && periodEq(a.period, b.period))
+            conflicts.push(a);
+    }));
+    return conflicts;
+}
+function alertStagingConflicts() {
+    const c = findStagingConflicts();
+    if (c.length) alert('⚠ 同節重複警示：\n' + [...new Set(c.map(x => `${x.teacher} ${x.month}/${x.day} 第${x.period}節 重複排課`))].join('\n') + '\n\n請修正後再寫入。');
+    return c.length > 0;
+}
 function updateStagingField(i, field, value) {
     if (!leaveStaging[i]) return;
     leaveStaging[i][field] = value;
     if (field === 'action' && value === '調課') leaveStaging[i].fee = '';
     saveLeaveStaging(); renderLeaveStaging();
+    if (field === 'subTeacher') alertStagingConflicts();
 }
 function removeStagingRecord(i) {
     leaveStaging.splice(i, 1);
@@ -2059,6 +2079,7 @@ function addNewLeaveRecord() {
     document.getElementById('leaveSubjectSelect')?.focus();
 }
 async function finishLeaveArrangement(doPrint) {
+    if (alertStagingConflicts()) return;
     if (!leaveStaging.length) { alert('暫存區目前沒有紀錄，請先點選代課教師。'); return; }
     const lines = leaveStaging.map(r =>
         `${r.month}/${r.day}(${r.weekday}) 第${r.period}節 ${r.grade}年${r.classNum}班 ${r.subject}：${r.leaveTeacher} → ${r.subTeacher}（${r.action}${r.leaveType ? '／' + r.leaveType : ''}${r.fee ? '／' + r.fee : ''}，導師 ${r.tutor || '未對應'}${r.actingTutor ? '，代導 ' + r.actingTutor : ''}${r.printed ? '，已列印' : ''}）`);
